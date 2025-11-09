@@ -1,8 +1,7 @@
 # LOCAL
-COMPLETE_FEATURES.md
-DEPLOYMENT.md
-FEATURES.md
-advanced_tricks.md
+# ALL .md files except README.md
+*.md
+!README.md
 
 # DEPLOYMENT
 deploy-ngrok.sh

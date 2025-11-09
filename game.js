@@ -144,7 +144,12 @@ class Game {
         this.callTimeout = null;
         this.responseTimeout = null;
         this.fadeInterval = null;
-        this.timerInterval = null;     // NEW: Timer animation interval
+        this.timerInterval = null;     // Timer animation interval
+        
+        // Resource tracking for comprehensive cleanup
+        this.activeIntervals = new Set();  // Track all setInterval IDs
+        this.activeTimeouts = new Set();   // Track all setTimeout IDs
+        this.activeAnimations = new Set(); // Track all requestAnimationFrame IDs
         
         // Timer state
         this.timerStartTime = 0;
@@ -365,6 +370,113 @@ class Game {
     }
     
     /* ============================================
+       SAFE RESOURCE WRAPPERS
+       Auto-track timeouts/intervals for cleanup
+       ============================================ */
+    
+    /**
+     * Safe setTimeout that auto-tracks for cleanup
+     */
+    safeSetTimeout(callback, delay) {
+        const id = setTimeout(() => {
+            callback();
+            this.activeTimeouts.delete(id);
+        }, delay);
+        this.activeTimeouts.add(id);
+        return id;
+    }
+    
+    /**
+     * Safe setInterval that auto-tracks for cleanup
+     */
+    safeSetInterval(callback, delay) {
+        const id = setInterval(callback, delay);
+        this.activeIntervals.add(id);
+        return id;
+    }
+    
+    /**
+     * Safe requestAnimationFrame that auto-tracks for cleanup
+     */
+    safeRequestAnimationFrame(callback) {
+        const id = requestAnimationFrame(callback);
+        this.activeAnimations.add(id);
+        return id;
+    }
+    
+    /* ============================================
+       RESOURCE CLEANUP
+       ============================================ */
+    
+    /**
+     * Comprehensive cleanup of all game resources
+     * Prevents audio glitches and memory leaks
+     */
+    cleanupAllResources() {
+        // Clear all tracked timeouts
+        this.activeTimeouts.forEach(id => clearTimeout(id));
+        this.activeTimeouts.clear();
+        
+        // Clear all tracked intervals
+        this.activeIntervals.forEach(id => clearInterval(id));
+        this.activeIntervals.clear();
+        
+        // Cancel all tracked animation frames
+        this.activeAnimations.forEach(id => cancelAnimationFrame(id));
+        this.activeAnimations.clear();
+        
+        // Clear legacy timeout/interval references
+        if (this.callTimeout) clearTimeout(this.callTimeout);
+        if (this.responseTimeout) clearTimeout(this.responseTimeout);
+        if (this.fadeInterval) clearInterval(this.fadeInterval);
+        
+        this.callTimeout = null;
+        this.responseTimeout = null;
+        this.fadeInterval = null;
+        
+        // Stop timer animation
+        this.stopTimer();
+        
+        // Remove any dynamically created DOM elements
+        document.querySelectorAll('.decoy-sahur').forEach(el => el.remove());
+        
+        // Reset all trick state flags to prevent state bleed
+        this.currentCallIsDontTap = false;
+        this.currentCallIsSpeedTrap = false;
+        this.speedTrapMinimum = 0;
+        this.panicSequenceActive = false;
+        this.panicSequenceCount = 0;
+        this.doubleTapRequired = false;
+        this.doubleTapCount = 0;
+        this.timeDilationMultiplier = 1.0;
+        this.mirrorModeActive = false;
+        
+        // Reset button styling and animations
+        this.elements.tapArea.className = '';
+        this.elements.tapArea.style.animation = '';
+        this.elements.tapArea.style.opacity = '1';
+        this.elements.tapArea.style.zIndex = '10';
+        this.elements.tapArea.style.filter = 'none';
+        
+        // Reset call indicator styling
+        this.elements.callIndicator.style.color = '#ffd700';
+        this.elements.callIndicator.style.border = 'none';
+        this.elements.callIndicator.style.padding = '0';
+        this.elements.callIndicator.style.animation = '';
+        this.elements.callIndicator.style.fontSize = '4rem';
+        this.elements.callIndicator.style.filter = 'none';
+        
+        // Reset screen styling
+        this.elements.gameScreen.style.border = '5px solid #e94560';
+        this.elements.gameScreen.style.boxShadow = '0 0 50px rgba(233, 69, 96, 0.5)';
+        
+        // Suspend audio context to stop all scheduled audio immediately
+        if (this.audioContext && this.audioContext.state === 'running') {
+            this.audioContext.suspend();
+        }
+    }
+    
+    /* ============================================
        GAME FLOW CONTROL
        ============================================ */
     
@@ -373,7 +485,11 @@ class Game {
      */
     start() {
         // Initialize audio context (must be done after user interaction)
-        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        if (!this.audioContext) {
+            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        } else if (this.audioContext.state === 'suspended') {
+            this.audioContext.resume();
+        }
         
         // Show game screen
         this.elements.startScreen.classList.add('hidden');
@@ -387,7 +503,7 @@ class Game {
     /**
      * Start the fade cycle that makes the screen darker periodically
      * This adds difficulty by reducing visibility
-     * NEW: Much more gradual, only starts at higher levels
+     * Uses safe wrapper for cleanup
      */
     startFadeCycle() {
         // Don't start fading until level 8 (kid-friendly early game)
@@ -398,15 +514,15 @@ class Game {
         // Fade more frequently as level increases (very gradual)
         const fadeFrequency = Math.max(12000 - (this.level * 200), 4000);
         
-        this.fadeInterval = setInterval(() => {
+        this.fadeInterval = this.safeSetInterval(() => {
             this.elements.gameScreen.classList.add('fade-out');
             
             // Fade back in after 500ms
-            setTimeout(() => {
+            this.safeSetTimeout(() => {
                 this.elements.gameScreen.classList.remove('fade-out');
                 this.elements.gameScreen.classList.add('fade-in');
                 
-                setTimeout(() => {
+                this.safeSetTimeout(() => {
                     this.elements.gameScreen.classList.remove('fade-in');
                 }, 500);
             }, 500);
@@ -493,13 +609,13 @@ class Game {
     
     /**
      * Schedule the next "SAHUR!" call after a delay
-     * NEW: Apply difficulty multiplier for adaptive scaling
+     * Uses safe wrapper for cleanup
      */
     scheduleNextCall() {
         // Base delay with adaptive multiplier applied
         const baseDelay = Math.max(this.baseDelay - (this.level * 25), 800);
         const delay = baseDelay / this.difficultyMultiplier; // Faster multiplier = shorter delay
-        this.callTimeout = setTimeout(() => this.makeCall(), delay);
+        this.callTimeout = this.safeSetTimeout(() => this.makeCall(), delay);
     }
     
     /**
@@ -561,7 +677,7 @@ class Game {
         }
         
         // Set timeout for missed call if player doesn't respond
-        this.responseTimeout = setTimeout(() => {
+        this.responseTimeout = this.safeSetTimeout(() => {
             if (this.isWaiting) {
                 this.missCall();
             }
@@ -933,7 +1049,7 @@ class Game {
         ];
         
         let posIndex = 0;
-        const moveInterval = setInterval(() => {
+        const moveInterval = this.safeSetInterval(() => {
             if (posIndex < positions.length) {
                 const pos = positions[posIndex];
                 this.elements.callIndicator.style.top = pos.top;
@@ -942,8 +1058,9 @@ class Game {
                 posIndex++;
             } else {
                 clearInterval(moveInterval);
+                this.activeIntervals.delete(moveInterval);
                 // Fade out
-                setTimeout(() => {
+                this.safeSetTimeout(() => {
                     this.elements.callIndicator.style.opacity = '0';
                 }, 300);
             }
@@ -965,15 +1082,16 @@ class Game {
         
         // Flicker animation
         let flickerCount = 0;
-        const flickerInterval = setInterval(() => {
+        const flickerInterval = this.safeSetInterval(() => {
             this.elements.callIndicator.style.opacity = 
                 this.elements.callIndicator.style.opacity === '1' ? '0.3' : '1';
             flickerCount++;
             
             if (flickerCount >= 8) {
                 clearInterval(flickerInterval);
+                this.activeIntervals.delete(flickerInterval);
                 // Final fade out
-                setTimeout(() => {
+                this.safeSetTimeout(() => {
                     this.elements.callIndicator.style.opacity = '0';
                 }, 300);
             }
@@ -1147,12 +1265,12 @@ class Game {
         this.panicSequenceCount++;
         
         // Quick fade and next call
-        setTimeout(() => {
+        this.safeSetTimeout(() => {
             this.elements.callIndicator.style.opacity = '0';
             
-            if (this.panicSequenceCount < totalCalls) {
+            if (this.panicSequenceCount < totalCalls && this.panicSequenceActive) {
                 // Next call in sequence
-                setTimeout(() => {
+                this.safeSetTimeout(() => {
                     this.executePanicCall(totalCalls);
                 }, 100 + Math.random() * 100);
             }
@@ -1286,7 +1404,7 @@ class Game {
         this.playDrumSound();
         
         // Start morphing animation
-        const morphInterval = setInterval(() => {
+        const morphInterval = this.safeSetInterval(() => {
             this.elements.tapArea.className = '';
             this.elements.tapArea.classList.add(`shape-${shapes[shapeIndex]}`);
             
@@ -1294,6 +1412,7 @@ class Game {
             
             if (!this.isWaiting) {
                 clearInterval(morphInterval);
+                this.activeIntervals.delete(morphInterval);
                 // Reset to circle
                 this.elements.tapArea.className = '';
             }
@@ -1302,16 +1421,13 @@ class Game {
         // Size pulse animation
         this.elements.tapArea.style.animation = 'sizePulse 1s infinite';
         
-        // Cleanup on tap/miss
-        const originalMissCall = this.missCall.bind(this);
-        const cleanupMorph = () => {
+        // Cleanup on timeout
+        this.safeSetTimeout(() => {
             this.elements.tapArea.className = '';
             this.elements.tapArea.style.animation = '';
             clearInterval(morphInterval);
-        };
-        
-        // Will be cleaned up when isWaiting = false
-        setTimeout(cleanupMorph, this.responseWindow + 500);
+            this.activeIntervals.delete(morphInterval);
+        }, this.responseWindow + 500);
     }
     
     /**
@@ -1383,13 +1499,13 @@ class Game {
         
         // Reset time dilation for next call
         if (this.timeDilationMultiplier !== 1.0) {
-            setTimeout(() => {
+            this.safeSetTimeout(() => {
                 this.timeDilationMultiplier = 1.0;
             }, this.responseWindow);
         }
         
         // Start countdown animation
-        requestAnimationFrame(() => {
+        this.safeRequestAnimationFrame(() => {
             this.elements.timerBar.style.width = '0%';
         });
         
@@ -1427,7 +1543,7 @@ class Game {
         
         // Continue updating if still waiting
         if (this.isWaiting && remaining > 0) {
-            this.timerInterval = requestAnimationFrame(() => this.updateTimer());
+            this.timerInterval = this.safeRequestAnimationFrame(() => this.updateTimer());
         }
     }
     
@@ -1669,6 +1785,11 @@ class Game {
             // Hide game over screen, show game
             this.elements.gameOverScreen.classList.add('hidden');
             this.elements.gameScreen.style.display = 'block';
+            
+            // Resume audio context
+            if (this.audioContext && this.audioContext.state === 'suspended') {
+                this.audioContext.resume();
+            }
             
             // Start game
             this.startFadeCycle();
@@ -2511,20 +2632,22 @@ class Game {
     
     /**
      * End the game and show game over screen
-     * NEW: Also clear timer
+     * Comprehensive resource cleanup to prevent leaks
      */
     gameOver() {
-        // Clear all timeouts and intervals
-        clearTimeout(this.callTimeout);
-        clearTimeout(this.responseTimeout);
-        clearInterval(this.fadeInterval);
-        this.stopTimer();  // NEW: Clear timer
+        // FIRST: Cleanup all resources immediately
+        this.cleanupAllResources();
         
         // Update high score if beaten
         if (this.score > this.highScore) {
             this.highScore = this.score;
             this.saveHighScore();
             this.updateHighScoreDisplay();
+        }
+        
+        // Resume audio context ONLY for game over sound
+        if (this.audioContext && this.audioContext.state === 'suspended') {
+            this.audioContext.resume();
         }
         
         // Change character to angry
@@ -2537,10 +2660,17 @@ class Game {
             this.elements.finalScore.textContent = this.score;
             document.getElementById('final-high-score').textContent = this.highScore;
             
-            // NEW: Show checkpoint info if available
+            // Show checkpoint info if available
             this.showCheckpointInfo();
             
             this.elements.gameOverScreen.classList.remove('hidden');
+            
+            // Suspend audio again after game over sound finishes
+            if (this.audioContext) {
+                setTimeout(() => {
+                    this.audioContext.suspend();
+                }, 1500);
+            }
         }, 1000);
     }
     
@@ -2644,6 +2774,11 @@ class Game {
         // Show game screen
         this.elements.gameOverScreen.classList.add('hidden');
         this.elements.gameScreen.style.display = 'block';
+        
+        // Resume audio context for new game
+        if (this.audioContext && this.audioContext.state === 'suspended') {
+            this.audioContext.resume();
+        }
         
         // Start new game
         this.startFadeCycle();
