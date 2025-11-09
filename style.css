@@ -1,0 +1,749 @@
+/* ============================================
+   TUNG TUNG SAHUR GAME - STYLES
+   ============================================ */
+
+/* Reset and base styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* Body with gradient background */
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+    color: white;
+}
+
+/* Main game container with glowing border */
+#game-container {
+    width: 100vw;
+    max-width: 600px;
+    height: 100vh;
+    max-height: 800px;
+    position: relative;
+    background: radial-gradient(circle, #0f3460 0%, #16213e 100%);
+    border: 5px solid #e94560;
+    box-shadow: 0 0 50px rgba(233, 69, 96, 0.5);
+}
+
+/* ============================================
+   SCREEN LAYOUTS
+   ============================================ */
+
+/* Start and game-over screens overlay */
+#start-screen, #game-over-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 10;
+}
+
+/* Start screen title with glowing effect */
+#start-screen h1 {
+    font-size: 3rem;
+    color: #e94560;
+    text-shadow: 0 0 20px #e94560;
+    margin-bottom: 2rem;
+    animation: pulse 2s infinite;
+}
+
+/* Buttons styling (start and restart) */
+#start-btn, #restart-btn, #resume-checkpoint-btn {
+    font-size: 2rem;
+    padding: 1.5rem 3rem;
+    background: #e94560;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: bold;
+    box-shadow: 0 10px 30px rgba(233, 69, 96, 0.5);
+    transition: all 0.3s;
+    font-family: inherit;
+    margin: 10px;
+}
+
+#resume-checkpoint-btn {
+    background: linear-gradient(135deg, #ffd700, #ff9500);
+    color: #000;
+    box-shadow: 0 10px 30px rgba(255, 215, 0, 0.5);
+}
+
+#start-btn:hover, #restart-btn:hover, #resume-checkpoint-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 15px 40px rgba(233, 69, 96, 0.7);
+}
+
+#resume-checkpoint-btn:hover {
+    box-shadow: 0 15px 40px rgba(255, 215, 0, 0.8);
+}
+
+/* ============================================
+   GAME SCREEN
+   ============================================ */
+
+#game-screen {
+    display: none;
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+/* Screen fade animations for difficulty effect */
+#game-screen.fade-out {
+    animation: fadeOut 0.5s ease-out;
+}
+
+#game-screen.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+/* Difficulty tier badge (centered above HUD) */
+#difficulty-tier-badge {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 1rem;
+    font-weight: bold;
+    text-align: center;
+    border: 3px solid;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+    z-index: 6;
+    transition: all 0.5s ease;
+}
+
+/* Difficulty tier color themes */
+.difficulty-tier-gentle {
+    background: linear-gradient(135deg, #00ff88, #00cc66);
+    border-color: #00ff88;
+    color: #000;
+}
+
+.difficulty-tier-morning {
+    background: linear-gradient(135deg, #ffd700, #ffaa00);
+    border-color: #ffd700;
+    color: #000;
+}
+
+.difficulty-tier-serious {
+    background: linear-gradient(135deg, #ff9500, #ff6600);
+    border-color: #ff9500;
+    color: #fff;
+}
+
+.difficulty-tier-master {
+    background: linear-gradient(135deg, #e94560, #c03548);
+    border-color: #e94560;
+    color: #fff;
+}
+
+.difficulty-tier-speed {
+    background: linear-gradient(135deg, #9d4edd, #7209b7);
+    border-color: #9d4edd;
+    color: #fff;
+}
+
+.difficulty-tier-challenge {
+    background: linear-gradient(135deg, #ff006e, #8b0049);
+    border-color: #ff006e;
+    color: #fff;
+    animation: challengePulse 2s infinite;
+}
+
+.difficulty-tier-legendary {
+    background: linear-gradient(135deg, #ffd700, #ff0000, #ffd700);
+    background-size: 200% 100%;
+    border-color: #ffd700;
+    color: #fff;
+    animation: legendaryShine 3s infinite, challengePulse 1.5s infinite;
+    text-shadow: 0 0 10px #fff;
+}
+
+/* HUD (Heads-Up Display) showing game stats */
+#hud {
+    position: absolute;
+    top: 45px;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    padding: 0 20px;
+    z-index: 5;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Individual HUD items (score, coins, etc.) */
+.hud-item {
+    background: rgba(0, 0, 0, 0.8);
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-size: 1.3rem;
+    font-weight: bold;
+    border: 3px solid #e94560;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+}
+
+/* Highlight effect when HUD values change */
+.hud-item.highlight {
+    border-color: #ffd700;
+    animation: hudPulse 0.3s;
+}
+
+/* Penalty item warning styling */
+.penalty-item {
+    border-color: #ff9500;
+}
+
+.penalty-item.danger {
+    border-color: #ff3333;
+    animation: dangerPulse 0.5s infinite;
+}
+
+/* Fastest finger display styling */
+.fastest-finger {
+    border-color: #00ff88;
+    background: rgba(0, 255, 136, 0.1);
+}
+
+.fastest-finger.new-record {
+    border-color: #ffd700;
+    animation: recordPulse 0.5s;
+    background: rgba(255, 215, 0, 0.2);
+}
+
+/* Checkpoint indicator styling */
+.checkpoint-item {
+    border-color: #ffd700;
+    background: rgba(255, 215, 0, 0.15);
+}
+
+.checkpoint-item.checkpoint-pulse {
+    animation: checkpointSave 2s ease-out;
+}
+
+/* Score multiplier styling */
+#score-multiplier {
+    color: #ffd700;
+    font-size: 0.9em;
+    margin-left: 5px;
+    animation: pulse 1s infinite;
+}
+
+/* ============================================
+   TIMER BAR (Pressure Effect)
+   ============================================ */
+
+/* Timer container positioned below HUD */
+#timer-container {
+    position: absolute;
+    top: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80%;
+    max-width: 400px;
+    height: 40px;
+    background: rgba(0, 0, 0, 0.9);
+    border: 3px solid #e94560;
+    border-radius: 10px;
+    overflow: hidden;
+    z-index: 20;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.7);
+}
+
+/* The animated timer bar */
+#timer-bar {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, #00ff88 0%, #ffd700 50%, #ff4444 100%);
+    transition: width linear;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+}
+
+/* Timer bar in critical state (< 30% remaining) */
+#timer-bar.critical {
+    background: linear-gradient(90deg, #ff0000 0%, #ff4444 100%);
+    animation: timerPulse 0.2s infinite;
+    box-shadow: 0 0 30px rgba(255, 0, 0, 0.9);
+}
+
+/* Timer bar in warning state (< 60% remaining) */
+#timer-bar.warning {
+    background: linear-gradient(90deg, #ff9500 0%, #ffd700 50%, #ff4444 100%);
+    box-shadow: 0 0 25px rgba(255, 149, 0, 0.8);
+}
+
+/* Timer text showing milliseconds */
+#timer-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: white;
+    text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
+    pointer-events: none;
+    font-family: 'Courier New', monospace;
+}
+
+#timer-text.critical {
+    color: #ff0000;
+    animation: textShake 0.1s infinite;
+    font-size: 1.4rem;
+}
+
+/* ============================================
+   COMBO DISPLAY (Floating)
+   ============================================ */
+
+#combo-display {
+    position: absolute;
+    top: 35%;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 25;
+    pointer-events: none;
+}
+
+#combo-text {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #ffd700;
+    text-shadow: 0 0 20px #ffd700, 0 0 40px #ffd700;
+    margin-bottom: 5px;
+}
+
+#combo-count {
+    font-size: 3rem;
+    font-weight: bold;
+    background: linear-gradient(135deg, #ffd700, #ff9500);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: 0 5px 15px rgba(255, 215, 0, 0.5);
+}
+
+/* ============================================
+   CHARACTER AREA
+   ============================================ */
+
+/* Container for Tung Sahur character */
+#character-area {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80%;
+    height: 60%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* The character sprite/image */
+#tung-character {
+    width: 300px;
+    height: 300px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    animation: float 3s ease-in-out infinite;
+    transition: background-image 0.3s ease;
+}
+
+/* Loading state for character image */
+#tung-character.loading {
+    opacity: 0.5;
+}
+
+/* Call indicator showing "SAHUR!" */
+#call-indicator {
+    position: absolute;
+    top: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 4rem;
+    font-weight: bold;
+    color: #ffd700;
+    text-shadow: 0 0 30px #ffd700;
+    opacity: 0;
+    animation: callPulse 1s ease-in-out;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 15;
+}
+
+/* Fake button hint */
+#fake-hint {
+    position: absolute;
+    top: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2rem;
+    font-weight: bold;
+    color: #ff3333;
+    text-shadow: 0 0 20px #ff3333;
+    background: rgba(255, 51, 51, 0.2);
+    padding: 10px 20px;
+    border-radius: 15px;
+    border: 3px solid #ff3333;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 20;
+    animation: fakeHintPulse 0.5s ease-in-out;
+}
+
+/* Fake button variant of call indicator (higher levels) */
+#call-indicator.fake-button {
+    background: #e94560;
+    border-radius: 50%;
+    border: 5px solid #ffd700;
+    width: 180px;
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 40px rgba(233, 69, 96, 0.8);
+    font-size: 2.5rem;
+    color: white;
+    text-shadow: none;
+}
+
+/* ============================================
+   TAP BUTTON
+   ============================================ */
+
+/* Main tap button that player clicks */
+#tap-area {
+    position: absolute;
+    bottom: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 180px;
+    height: 180px;
+    background: #e94560;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 2.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 10px 40px rgba(233, 69, 96, 0.8);
+    transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55), 
+                bottom 0.3s ease, 
+                left 0.3s ease, 
+                width 0.3s ease, 
+                height 0.3s ease, 
+                font-size 0.3s ease, 
+                opacity 0.2s ease;
+    border: 5px solid #ffd700;
+    touch-action: manipulation;
+    z-index: 10;
+    opacity: 1;
+}
+
+/* Invisible state for button (higher levels) */
+#tap-area.invisible {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Active/pressed state with scale down effect */
+#tap-area:active {
+    transform: translateX(-50%) scale(0.85) !important;
+}
+
+/* Morphing button shapes */
+.shape-circle {
+    border-radius: 50%;
+}
+
+.shape-square {
+    border-radius: 10%;
+}
+
+.shape-triangle {
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    border-radius: 0;
+}
+
+.shape-star {
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    border-radius: 0;
+}
+
+/* ============================================
+   CHEAT CODE CONTAINER
+   ============================================ */
+
+#cheat-container {
+    position: absolute;
+    bottom: 5%;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    z-index: 25;
+    animation: slideUp 0.3s ease-out;
+}
+
+#cheat-input {
+    padding: 10px 15px;
+    font-size: 1rem;
+    border: 3px solid #ffd700;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    font-family: inherit;
+    outline: none;
+    width: 200px;
+    text-align: center;
+}
+
+#cheat-input:focus {
+    border-color: #00ff88;
+    box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+}
+
+#cheat-submit {
+    padding: 10px 20px;
+    font-size: 1.5rem;
+    background: linear-gradient(135deg, #ffd700, #ff9500);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 5px 15px rgba(255, 215, 0, 0.5);
+}
+
+#cheat-submit:hover {
+    transform: scale(1.1);
+    box-shadow: 0 8px 25px rgba(255, 215, 0, 0.7);
+}
+
+#cheat-submit:active {
+    transform: scale(0.95);
+}
+
+/* ============================================
+   UTILITY CLASSES
+   ============================================ */
+
+/* Shake animation for misses */
+.shake {
+    animation: shake 0.5s;
+}
+
+/* Glow animation for successful taps */
+.glow {
+    animation: glow 0.5s;
+}
+
+/* Hidden class to hide elements */
+.hidden { 
+    display: none !important; 
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+
+/* Pulse animation for title */
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+/* Floating animation for character */
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+}
+
+/* Call indicator pulse animation */
+@keyframes callPulse {
+    0% { opacity: 0; transform: translateX(-50%) scale(0.5); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.2); }
+    100% { opacity: 0; transform: translateX(-50%) scale(0.5); }
+}
+
+/* Shake animation for character when player misses */
+@keyframes shake {
+    0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+    25% { transform: translate(-50%, -50%) rotate(-10deg); }
+    75% { transform: translate(-50%, -50%) rotate(10deg); }
+}
+
+/* Glow animation for successful tap */
+@keyframes glow {
+    0%, 100% { box-shadow: 0 10px 40px rgba(233, 69, 96, 0.8); }
+    50% { box-shadow: 0 10px 60px rgba(255, 215, 0, 1); }
+}
+
+/* Fade animations for screen difficulty effect */
+@keyframes fadeOut {
+    from { opacity: 1; }
+    to { opacity: 0.3; }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0.3; }
+    to { opacity: 1; }
+}
+
+/* HUD pulse animation when values update */
+@keyframes hudPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+/* Danger pulse for penalty warnings */
+@keyframes dangerPulse {
+    0%, 100% { 
+        border-color: #ff3333; 
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+    }
+    50% { 
+        border-color: #ff6666; 
+        box-shadow: 0 5px 25px rgba(255, 51, 51, 0.8);
+    }
+}
+
+/* Timer bar pulse for critical state */
+@keyframes timerPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+/* Text shake for critical timer */
+@keyframes textShake {
+    0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+    25% { transform: translate(-50%, -50%) rotate(-2deg); }
+    75% { transform: translate(-50%, -50%) rotate(2deg); }
+}
+
+/* Record pulse for fastest finger */
+@keyframes recordPulse {
+    0%, 100% { 
+        transform: scale(1); 
+        border-color: #00ff88;
+    }
+    50% { 
+        transform: scale(1.15); 
+        border-color: #ffd700;
+        box-shadow: 0 5px 30px rgba(255, 215, 0, 0.9);
+    }
+}
+
+/* Fake hint pulse animation */
+@keyframes fakeHintPulse {
+    0% { opacity: 0; transform: translateX(-50%) scale(0.5); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+    100% { opacity: 0; transform: translateX(-50%) scale(0.5); }
+}
+
+/* Slide up animation for cheat container */
+@keyframes slideUp {
+    from { 
+        opacity: 0; 
+        transform: translateX(-50%) translateY(50px); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateX(-50%) translateY(0); 
+    }
+}
+
+/* Level up bounce animation */
+@keyframes levelBounce {
+    0% { transform: scale(1); }
+    25% { transform: scale(1.3); }
+    50% { transform: scale(0.9); }
+    75% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+/* Combo float animation */
+@keyframes comboFloat {
+    0% { 
+        opacity: 0; 
+        transform: translateX(-50%) translateY(0) scale(0.5); 
+    }
+    20% { 
+        opacity: 1; 
+        transform: translateX(-50%) translateY(-20px) scale(1.2); 
+    }
+    80% { 
+        opacity: 1; 
+        transform: translateX(-50%) translateY(-40px) scale(1); 
+    }
+    100% { 
+        opacity: 0; 
+        transform: translateX(-50%) translateY(-80px) scale(0.8); 
+    }
+}
+
+/* Checkpoint save celebration */
+@keyframes checkpointSave {
+    0%, 100% { 
+        border-color: #ffd700;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+    }
+    50% { 
+        border-color: #00ff88;
+        box-shadow: 0 5px 35px rgba(255, 215, 0, 1), 0 0 50px rgba(0, 255, 136, 0.8);
+        transform: scale(1.1);
+    }
+}
+
+/* Challenge tier pulse */
+@keyframes challengePulse {
+    0%, 100% { 
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+    }
+    50% { 
+        box-shadow: 0 5px 30px rgba(255, 0, 110, 0.8);
+    }
+}
+
+/* Legendary tier shine */
+@keyframes legendaryShine {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* Size pulse for morphing button */
+@keyframes sizePulse {
+    0%, 100% { 
+        width: var(--button-size, 180px);
+        height: var(--button-size, 180px);
+    }
+    50% { 
+        width: calc(var(--button-size, 180px) * 0.7);
+        height: calc(var(--button-size, 180px) * 0.7);
+    }
+}
+

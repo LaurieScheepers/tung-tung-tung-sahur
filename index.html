@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<!--
+    TUNG TUNG SAHUR GAME - FOR LUKA - PUBLISHABLE VERSION
+    
+    TO USE YOUR OWN TUNG SAHUR IMAGE:
+    1. Host your image on imgur.com, github, or your own server
+    2. Copy the direct image URL (must end in .jpg, .png, .webp)
+    3. Paste URL in IMAGE_URL constant in game.js (line ~10)
+    
+    Example: const IMAGE_URL = 'https://i.imgur.com/abc123.png';
+    
+    Features:
+    - Automatic image caching for offline play
+    - Falls back to SVG if image fails to load
+    - Works on any web host (GitHub Pages, Netlify, Vercel, etc.)
+-->
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#16213e">
+    <meta name="description" content="Tung Tung Sahur - Addictive tap game for kids">
+    <title>Tung Tung Sahur Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Main game container -->
+    <div id="game-container">
+        <!-- Start screen shown at game launch -->
+        <div id="start-screen">
+            <h1>🥁 SAHUR! 🥁</h1>
+            <p style="font-size: 1.5rem; margin-bottom: 2rem; text-align: center; padding: 0 2rem;">
+                Tap when you hear SAHUR!<br>Don't miss 3 times!
+            </p>
+            <button id="start-btn">START</button>
+        </div>
+
+        <!-- Main game screen -->
+        <div id="game-screen">
+            <!-- Difficulty tier badge (centered above HUD) -->
+            <div id="difficulty-tier-badge" class="difficulty-tier-gentle">
+                <span id="difficulty-tier-name">Gentle Wake-Up</span>
+            </div>
+
+            <!-- HUD displaying score, coins, misses, level, and high score -->
+            <div id="hud">
+                <div class="hud-item">💰 <span id="coins">0</span></div>
+                <div class="hud-item score-item">⭐ <span id="score">0</span> <span id="score-multiplier"
+                        class="hidden">x1</span></div>
+                <div class="hud-item">❌ <span id="misses">0</span>/3</div>
+                <div class="hud-item penalty-item">⚠️ <span id="penalties">0</span>/3</div>
+                <div class="hud-item">🔥 <span id="level">1</span></div>
+                <div class="hud-item">🏆 <span id="high-score">0</span></div>
+                <div class="hud-item fastest-finger">⚡ <span id="fastest-finger">0ms</span> <span
+                        id="reaction-trend"></span></div>
+                <div class="hud-item checkpoint-item hidden" id="checkpoint-indicator">💾 <span
+                        id="checkpoint-status">Ready</span></div>
+            </div>
+
+            <!-- Combo display (floating) -->
+            <div id="combo-display" class="hidden">
+                <div id="combo-text">COMBO!</div>
+                <div id="combo-count">x1</div>
+            </div>
+
+            <!-- Timer bar showing time remaining to respond -->
+            <div id="timer-container" class="hidden">
+                <div id="timer-bar"></div>
+                <div id="timer-text">0.00s</div>
+            </div>
+
+            <!-- Character area with Tung Sahur character and call indicator -->
+            <div id="character-area">
+                <div id="tung-character"></div>
+                <div id="call-indicator" class="hidden">SAHUR!</div>
+                <div id="fake-hint" class="hidden">🎭 FAKE!</div>
+            </div>
+
+            <!-- Tap button that player needs to click -->
+            <div id="tap-area">TAP!</div>
+
+            <!-- Cheat code input (hidden by default) -->
+            <div id="cheat-container" class="hidden">
+                <input type="text" id="cheat-input" placeholder="Enter cheat code..." maxlength="20">
+                <button id="cheat-submit">✨</button>
+            </div>
+        </div>
+
+        <!-- Game over screen -->
+        <div id="game-over-screen" class="hidden">
+            <h1 style="font-size: 4rem; margin-bottom: 1rem;">🏏</h1>
+            <h2 style="font-size: 2.5rem; color: #e94560; margin-bottom: 1rem;">TUNG SAHUR CAME!</h2>
+            <p style="font-size: 2rem; margin-bottom: 0.5rem;">Score: <span id="final-score">0</span></p>
+            <p style="font-size: 1.5rem; margin-bottom: 1rem; color: #ffd700;">🏆 High Score: <span
+                    id="final-high-score">0</span></p>
+            <div id="checkpoint-info" class="hidden"
+                style="font-size: 1.2rem; margin-bottom: 1.5rem; padding: 15px; background: rgba(255, 215, 0, 0.1); border: 2px solid #ffd700; border-radius: 10px;">
+                <p style="margin: 0 0 10px 0;">💾 Checkpoint Available!</p>
+                <p style="margin: 0; color: #00ff88;">Resume from: <span id="checkpoint-tier-name">—</span></p>
+                <p style="margin: 5px 0 0 0; font-size: 1rem;">Level <span id="checkpoint-level">—</span> | Score: <span
+                        id="checkpoint-score">—</span></p>
+            </div>
+            <button id="restart-btn">PLAY AGAIN</button>
+            <button id="resume-checkpoint-btn" class="hidden">RESUME FROM CHECKPOINT</button>
+        </div>
+    </div>
+
+    <!-- Load game JavaScript -->
+    <script src="game.js"></script>
+</body>
+
+</html>
