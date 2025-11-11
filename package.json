@@ -1,7 +1,7 @@
 {
-  "name": "tung-sahur-game",
-  "version": "2.0.0",
-  "description": "Tung Tung Sahur - Addictive tap game with progressive difficulty",
+  "name": "tung-tung-tung-sahur-game",
+  "version": "3.0.0",
+  "description": "Tung Tung Tung Sahur - Addictive endless tap game with progressive difficulty",
   "main": "index.html",
   "scripts": {
     "start": "python3 -m http.server 8000",

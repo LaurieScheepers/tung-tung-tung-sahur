@@ -1,6 +1,6 @@
-# Tung Tung Sahur Game
+# Tung Tung Tung Sahur Game
 
-A tap-based reaction game where players must respond when "SAHUR!" appears on screen. Features progressive difficulty scaling, multiple trick variations, and adaptive gameplay.
+An endless tap-based reaction game where players must respond when "SAHUR!" appears on screen. Features progressive difficulty scaling, multiple trick variations, adaptive gameplay, and never-ending challenge.
 
 ## Features
 

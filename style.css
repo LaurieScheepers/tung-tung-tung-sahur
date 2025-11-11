@@ -1,5 +1,5 @@
 /* ============================================
-   TUNG TUNG SAHUR GAME - STYLES
+   TUNG TUNG TUNG SAHUR GAME - STYLES
    ============================================ */
 
 /* Reset and base styles */
@@ -12,7 +12,7 @@
     -webkit-user-select: none;
 }
 
-/* Body with gradient background */
+/* Body with gradient background - mobile-first design */
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
     background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
@@ -20,20 +20,27 @@ body {
     justify-content: center;
     align-items: center;
     min-height: 100vh;
+    min-height: 100dvh; /* Dynamic viewport height for mobile browsers */
     overflow: hidden;
     color: white;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
 }
 
-/* Main game container with glowing border */
+/* Main game container with glowing border - fits viewport perfectly */
 #game-container {
-    width: 100vw;
+    width: 100%;
     max-width: 600px;
     height: 100vh;
-    max-height: 800px;
+    height: 100dvh; /* Dynamic viewport height for mobile */
     position: relative;
     background: radial-gradient(circle, #0f3460 0%, #16213e 100%);
     border: 5px solid #e94560;
     box-shadow: 0 0 50px rgba(233, 69, 96, 0.5);
+    overflow: hidden;
 }
 
 /* ============================================
@@ -55,29 +62,53 @@ body {
     z-index: 10;
 }
 
-/* Start screen title with glowing effect */
+/* Start screen title with glowing effect - responsive */
 #start-screen h1 {
-    font-size: 3rem;
+    font-size: 2rem;
     color: #e94560;
     text-shadow: 0 0 20px #e94560;
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
     animation: pulse 2s infinite;
+    padding: 0 1rem;
 }
 
-/* Buttons styling (start and restart) */
+@media (min-width: 480px) {
+    #start-screen h1 {
+        font-size: 2.5rem;
+    }
+}
+
+@media (min-width: 768px) {
+    #start-screen h1 {
+        font-size: 3rem;
+        margin-bottom: 2rem;
+    }
+}
+
+/* Buttons styling (start and restart) - mobile-first */
 #start-btn, #restart-btn, #resume-checkpoint-btn {
-    font-size: 2rem;
-    padding: 1.5rem 3rem;
+    font-size: 1.5rem;
+    padding: 1rem 2rem;
     background: #e94560;
     color: white;
     border: none;
-    border-radius: 20px;
+    border-radius: 15px;
     cursor: pointer;
     font-weight: bold;
     box-shadow: 0 10px 30px rgba(233, 69, 96, 0.5);
     transition: all 0.3s;
     font-family: inherit;
-    margin: 10px;
+    margin: 8px;
+    touch-action: manipulation;
+}
+
+@media (min-width: 768px) {
+    #start-btn, #restart-btn, #resume-checkpoint-btn {
+        font-size: 2rem;
+        padding: 1.5rem 3rem;
+        border-radius: 20px;
+        margin: 10px;
+    }
 }
 
 #resume-checkpoint-btn {
@@ -118,18 +149,19 @@ body {
 /* Difficulty tier badge (centered above HUD) */
 #difficulty-tier-badge {
     position: absolute;
-    top: 5px;
+    top: 35px;
     left: 50%;
     transform: translateX(-50%);
-    padding: 8px 20px;
-    border-radius: 20px;
-    font-size: 1rem;
+    padding: 5px 15px;
+    border-radius: 15px;
+    font-size: 0.8rem;
     font-weight: bold;
     text-align: center;
-    border: 3px solid;
+    border: 2px solid;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
     z-index: 6;
     transition: all 0.5s ease;
+    white-space: nowrap;
 }
 
 /* Difficulty tier color themes */
@@ -179,28 +211,48 @@ body {
     text-shadow: 0 0 10px #fff;
 }
 
-/* HUD (Heads-Up Display) showing game stats */
+/* HUD (Heads-Up Display) showing game stats - responsive design */
 #hud {
     position: absolute;
-    top: 45px;
+    top: 60px;
     width: 100%;
     display: flex;
-    justify-content: space-around;
-    padding: 0 20px;
+    justify-content: center;
+    padding: 0 5px;
     z-index: 5;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 3px;
+    max-width: 100%;
 }
 
-/* Individual HUD items (score, coins, etc.) */
+/* Individual HUD items (score, coins, etc.) - mobile-optimized */
 .hud-item {
     background: rgba(0, 0, 0, 0.8);
-    padding: 10px 20px;
-    border-radius: 12px;
-    font-size: 1.3rem;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
     font-weight: bold;
-    border: 3px solid #e94560;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+    border: 2px solid #e94560;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    white-space: nowrap;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+/* Responsive HUD for larger screens */
+@media (min-width: 480px) {
+    .hud-item {
+        padding: 8px 15px;
+        font-size: 1rem;
+        border: 3px solid #e94560;
+    }
+}
+
+@media (min-width: 768px) {
+    .hud-item {
+        padding: 10px 20px;
+        font-size: 1.3rem;
+    }
 }
 
 /* Highlight effect when HUD values change */
@@ -253,21 +305,31 @@ body {
    TIMER BAR (Pressure Effect)
    ============================================ */
 
-/* Timer container positioned below HUD */
+/* Timer container positioned below HUD - responsive */
 #timer-container {
     position: absolute;
-    top: 90px;
+    top: 110px;
     left: 50%;
     transform: translateX(-50%);
-    width: 80%;
+    width: 85%;
     max-width: 400px;
-    height: 40px;
+    height: 30px;
     background: rgba(0, 0, 0, 0.9);
-    border: 3px solid #e94560;
-    border-radius: 10px;
+    border: 2px solid #e94560;
+    border-radius: 8px;
     overflow: hidden;
     z-index: 20;
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.7);
+}
+
+@media (min-width: 768px) {
+    #timer-container {
+        top: 90px;
+        width: 80%;
+        height: 40px;
+        border: 3px solid #e94560;
+        border-radius: 10px;
+    }
 }
 
 /* The animated timer bar */
@@ -292,13 +354,13 @@ body {
     box-shadow: 0 0 25px rgba(255, 149, 0, 0.8);
 }
 
-/* Timer text showing milliseconds */
+/* Timer text showing milliseconds - responsive */
 #timer-text {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    font-size: 1.2rem;
+    font-size: 0.9rem;
     font-weight: bold;
     color: white;
     text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
@@ -309,7 +371,17 @@ body {
 #timer-text.critical {
     color: #ff0000;
     animation: textShake 0.1s infinite;
-    font-size: 1.4rem;
+    font-size: 1rem;
+}
+
+@media (min-width: 768px) {
+    #timer-text {
+        font-size: 1.2rem;
+    }
+    
+    #timer-text.critical {
+        font-size: 1.4rem;
+    }
 }
 
 /* ============================================
@@ -327,7 +399,7 @@ body {
 }
 
 #combo-text {
-    font-size: 2.5rem;
+    font-size: 1.8rem;
     font-weight: bold;
     color: #ffd700;
     text-shadow: 0 0 20px #ffd700, 0 0 40px #ffd700;
@@ -335,13 +407,23 @@ body {
 }
 
 #combo-count {
-    font-size: 3rem;
+    font-size: 2.2rem;
     font-weight: bold;
     background: linear-gradient(135deg, #ffd700, #ff9500);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
     text-shadow: 0 5px 15px rgba(255, 215, 0, 0.5);
+}
+
+@media (min-width: 768px) {
+    #combo-text {
+        font-size: 2.5rem;
+    }
+    
+    #combo-count {
+        font-size: 3rem;
+    }
 }
 
 /* ============================================
@@ -361,10 +443,10 @@ body {
     align-items: center;
 }
 
-/* The character sprite/image */
+/* The character sprite/image - responsive sizing */
 #tung-character {
-    width: 300px;
-    height: 300px;
+    width: 200px;
+    height: 200px;
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
@@ -372,18 +454,32 @@ body {
     transition: background-image 0.3s ease;
 }
 
+@media (min-width: 480px) {
+    #tung-character {
+        width: 250px;
+        height: 250px;
+    }
+}
+
+@media (min-width: 768px) {
+    #tung-character {
+        width: 300px;
+        height: 300px;
+    }
+}
+
 /* Loading state for character image */
 #tung-character.loading {
     opacity: 0.5;
 }
 
-/* Call indicator showing "SAHUR!" */
+/* Call indicator showing "SAHUR!" - responsive sizing */
 #call-indicator {
     position: absolute;
     top: 20%;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 4rem;
+    font-size: 2.5rem;
     font-weight: bold;
     color: #ffd700;
     text-shadow: 0 0 30px #ffd700;
@@ -392,6 +488,18 @@ body {
     transition: all 0.3s ease;
     pointer-events: none;
     z-index: 15;
+}
+
+@media (min-width: 480px) {
+    #call-indicator {
+        font-size: 3.5rem;
+    }
+}
+
+@media (min-width: 768px) {
+    #call-indicator {
+        font-size: 4rem;
+    }
 }
 
 /* Fake button hint */
@@ -434,20 +542,20 @@ body {
    TAP BUTTON
    ============================================ */
 
-/* Main tap button that player clicks */
+/* Main tap button that player clicks - mobile-optimized */
 #tap-area {
     position: absolute;
-    bottom: 10%;
+    bottom: 8%;
     left: 50%;
     transform: translateX(-50%);
-    width: 180px;
-    height: 180px;
+    width: 120px;
+    height: 120px;
     background: #e94560;
     border-radius: 50%;
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: 2.5rem;
+    font-size: 1.8rem;
     font-weight: bold;
     cursor: pointer;
     box-shadow: 0 10px 40px rgba(233, 69, 96, 0.8);
@@ -458,10 +566,28 @@ body {
                 height 0.3s ease, 
                 font-size 0.3s ease, 
                 opacity 0.2s ease;
-    border: 5px solid #ffd700;
+    border: 4px solid #ffd700;
     touch-action: manipulation;
     z-index: 10;
     opacity: 1;
+}
+
+@media (min-width: 480px) {
+    #tap-area {
+        width: 150px;
+        height: 150px;
+        font-size: 2.2rem;
+    }
+}
+
+@media (min-width: 768px) {
+    #tap-area {
+        width: 180px;
+        height: 180px;
+        font-size: 2.5rem;
+        border: 5px solid #ffd700;
+        bottom: 10%;
+    }
 }
 
 /* Invisible state for button (higher levels) */
@@ -744,6 +870,401 @@ body {
     50% { 
         width: calc(var(--button-size, 180px) * 0.7);
         height: calc(var(--button-size, 180px) * 0.7);
+    }
+}
+
+/* ============================================
+   NEW UI ELEMENTS - V3.0
+   ============================================ */
+
+/* Top bar with pause button */
+#top-bar {
+    position: absolute;
+    top: 5px;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 10px;
+    z-index: 100;
+}
+
+.icon-btn {
+    background: rgba(0, 0, 0, 0.7);
+    border: 2px solid #e94560;
+    color: white;
+    font-size: 1.5rem;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+    touch-action: manipulation;
+}
+
+.icon-btn:hover {
+    background: rgba(233, 69, 96, 0.3);
+    transform: scale(1.1);
+}
+
+.icon-btn:active {
+    transform: scale(0.95);
+}
+
+.mode-badge {
+    background: linear-gradient(135deg, #ffd700, #ff9500);
+    color: #000;
+    padding: 6px 15px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: bold;
+}
+
+/* Mode selector on start screen */
+.mode-selector {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.mode-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid #e94560;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    touch-action: manipulation;
+}
+
+.mode-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.mode-btn.active {
+    background: linear-gradient(135deg, #e94560, #c03548);
+    border-color: #ffd700;
+    box-shadow: 0 5px 20px rgba(233, 69, 96, 0.5);
+}
+
+/* Overlay for modals */
+.overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.95);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    animation: fadeIn 0.3s;
+}
+
+/* Modal container */
+.modal {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    border: 3px solid #e94560;
+    border-radius: 20px;
+    padding: 30px;
+    max-width: 90%;
+    max-height: 85%;
+    overflow-y: auto;
+    box-shadow: 0 10px 50px rgba(233, 69, 96, 0.7);
+}
+
+.modal.wide {
+    max-width: 95%;
+    width: 500px;
+}
+
+.modal h2 {
+    color: #e94560;
+    margin-bottom: 20px;
+    text-align: center;
+    font-size: 2rem;
+}
+
+.modal p {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 1.2rem;
+}
+
+/* Button styles */
+.btn-primary, .btn-secondary, .btn-danger {
+    font-size: 1.3rem;
+    padding: 12px 30px;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 5px;
+    transition: all 0.3s;
+    font-family: inherit;
+    touch-action: manipulation;
+}
+
+.btn-primary {
+    background: #e94560;
+    color: white;
+    box-shadow: 0 5px 20px rgba(233, 69, 96, 0.5);
+}
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border: 2px solid #e94560;
+}
+
+.btn-danger {
+    background: #ff3333;
+    color: white;
+    box-shadow: 0 5px 20px rgba(255, 51, 51, 0.5);
+    font-size: 1rem;
+}
+
+.btn-primary:hover, .btn-secondary:hover, .btn-danger:hover {
+    transform: scale(1.05);
+}
+
+.btn-primary:active, .btn-secondary:active, .btn-danger:active {
+    transform: scale(0.95);
+}
+
+/* Leaderboard */
+.leaderboard-tabs {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 20px;
+    gap: 5px;
+}
+
+.tab-btn {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid #e94560;
+    color: white;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.tab-btn.active {
+    background: #e94560;
+    box-shadow: 0 3px 15px rgba(233, 69, 96, 0.5);
+}
+
+.leaderboard-list {
+    max-height: 400px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+}
+
+.leaderboard-entry {
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid #e94560;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.3s;
+}
+
+.leaderboard-entry:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateX(5px);
+}
+
+.leaderboard-entry.top-1 {
+    border-color: #ffd700;
+    background: rgba(255, 215, 0, 0.1);
+}
+
+.leaderboard-entry.top-2 {
+    border-color: #c0c0c0;
+}
+
+.leaderboard-entry.top-3 {
+    border-color: #cd7f32;
+}
+
+.entry-rank {
+    font-size: 1.5rem;
+    font-weight: bold;
+    min-width: 40px;
+}
+
+.entry-details {
+    flex: 1;
+    margin: 0 15px;
+}
+
+.entry-metric {
+    font-size: 1.2rem;
+    color: #ffd700;
+    font-weight: bold;
+}
+
+.entry-meta {
+    font-size: 0.8rem;
+    color: #aaa;
+    margin-top: 5px;
+}
+
+.stats-summary {
+    background: rgba(255, 215, 0, 0.1);
+    border: 2px solid #ffd700;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+.stats-summary h3 {
+    color: #ffd700;
+    margin-bottom: 10px;
+    font-size: 1.2rem;
+}
+
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.stat-row:last-child {
+    border-bottom: none;
+}
+
+/* Settings */
+.setting-group {
+    margin-bottom: 20px;
+}
+
+.setting-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 1.1rem;
+    color: #ffd700;
+}
+
+.setting-group select,
+.setting-group input[type="range"] {
+    width: 100%;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid #e94560;
+    border-radius: 8px;
+    color: white;
+    font-size: 1rem;
+    font-family: inherit;
+}
+
+.setting-group input[type="range"] {
+    padding: 0;
+    height: 40px;
+}
+
+.setting-group input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin-right: 10px;
+    vertical-align: middle;
+}
+
+#volume-value {
+    display: inline-block;
+    margin-left: 10px;
+    color: #00ff88;
+    font-weight: bold;
+}
+
+/* Floating feedback button */
+.floating-btn {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ffd700, #ff9500);
+    border: 3px solid #fff;
+    font-size: 2rem;
+    cursor: pointer;
+    box-shadow: 0 5px 20px rgba(255, 215, 0, 0.5);
+    transition: all 0.3s;
+    z-index: 999;
+    touch-action: manipulation;
+}
+
+.floating-btn:hover {
+    transform: scale(1.1) rotate(10deg);
+    box-shadow: 0 8px 30px rgba(255, 215, 0, 0.8);
+}
+
+.floating-btn:active {
+    transform: scale(0.95);
+}
+
+/* Color themes */
+.theme-ocean {
+    --primary-color: #0077be;
+    --secondary-color: #00a8e8;
+    --accent-color: #00d9ff;
+}
+
+.theme-forest {
+    --primary-color: #228b22;
+    --secondary-color: #32cd32;
+    --accent-color: #7fff00;
+}
+
+.theme-sunset {
+    --primary-color: #ff6347;
+    --secondary-color: #ff8c00;
+    --accent-color: #ffd700;
+}
+
+.theme-midnight {
+    --primary-color: #000000;
+    --secondary-color: #1a1a1a;
+    --accent-color: #4a4a4a;
+}
+
+/* Responsive adjustments for new elements */
+@media (max-width: 480px) {
+    .modal {
+        padding: 20px;
+    }
+    
+    .modal h2 {
+        font-size: 1.5rem;
+    }
+    
+    .mode-btn {
+        padding: 8px 15px;
+        font-size: 0.9rem;
+    }
+    
+    .floating-btn {
+        width: 50px;
+        height: 50px;
+        font-size: 1.5rem;
+        bottom: 15px;
+        right: 15px;
+    }
+    
+    .leaderboard-entry {
+        flex-direction: column;
+        align-items: flex-start;
     }
 }
 
