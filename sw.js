@@ -3,17 +3,19 @@
    Enables offline play and faster loading
    ============================================ */
 
-const CACHE_NAME = 'tung-sahur-v3.0.0';
+const CACHE_NAME = 'tung-sahur-v4.0.0';
 const urlsToCache = [
     '/',
     '/index.html',
     '/style.css',
     '/game.js',
-    '/js/config.js',
-    '/js/imageCache.js',
-    '/js/audioEngine.js',
-    '/js/utils.js',
-    '/tung_tung_tung_sahur.jpeg'
+    '/tung_tung_tung_sahur.jpeg',
+    '/bat.png',
+    '/favicon.ico',
+    '/apple-touch-icon.png',
+    '/icon-192.png',
+    '/icon-512.png',
+    '/icon-512-maskable.png'
 ];
 
 // Install event - cache resources

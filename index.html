@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-    TUNG TUNG TUNG SAHUR GAME - v3.0
+    TUNG TUNG TUNG SAHUR GAME - v4.0
     
     Endless difficulty scaling tap game
     Features: PWA support, offline play, leaderboard, practice mode
@@ -15,71 +15,54 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Tung Tung Tung Sahur Game</title>
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="/manifest.json">
 </head>
 
 <body>
+    <!-- Particle canvas for visual effects -->
+    <canvas id="particle-canvas"></canvas>
+
     <!-- Main game container -->
     <div id="game-container">
         <!-- Start screen shown at game launch -->
         <div id="start-screen">
-            <h1 style="text-align: center; max-width: 90%; margin: 0 auto 1.5rem;">🥁 TUNG TUNG TUNG SAHUR! 🥁</h1>
-            <p style="font-size: 1.2rem; margin-bottom: 1.5rem; text-align: center; padding: 0 1.5rem;">
-                Tap when you hear SAHUR!<br>Keep going forever!
-            </p>
-            
-            <!-- Mode selector -->
-            <div class="mode-selector" style="margin-bottom: 1.5rem;">
-                <button class="mode-btn active" data-mode="endless">♾️ Endless</button>
-                <button class="mode-btn" data-mode="practice">🎯 Practice</button>
-                <button class="mode-btn" data-mode="timeattack">⏱️ Time Attack</button>
+            <div class="start-logo">
+                <img src="./tung_tung_tung_sahur.jpeg" alt="Tung Sahur" class="start-character">
             </div>
-            
+            <h1 class="start-title">TUNG TUNG TUNG SAHUR!</h1>
+            <p class="start-subtitle">Tap when you hear <span class="sahur-text">SAHUR'S DRUM!</span></p>
+            <p class="start-hint">How long can you survive?</p>
             <button id="start-btn">START GAME</button>
-            <button id="leaderboard-btn" style="margin-top: 1rem;">📊 LEADERBOARD</button>
-            <button id="settings-btn" style="margin-top: 1rem;">⚙️ SETTINGS</button>
         </div>
 
         <!-- Main game screen -->
         <div id="game-screen">
-            <!-- Top bar with pause and menu -->
+            <!-- Top bar with pause -->
             <div id="top-bar">
-                <button id="pause-btn" class="icon-btn" title="Pause">⏸️</button>
-                <div id="mode-indicator" class="mode-badge">♾️ ENDLESS</div>
-                <button id="menu-btn" class="icon-btn" title="Menu">☰</button>
-            </div>
-            
-            <!-- Difficulty tier badge (centered above HUD) -->
-            <div id="difficulty-tier-badge" class="difficulty-tier-gentle">
-                <span id="difficulty-tier-name">Gentle Wake-Up</span>
+                <div class="spacer"></div>
+                <button id="pause-btn" class="pause-btn" title="Pause">⏸️</button>
             </div>
 
-            <!-- HUD displaying score, coins, misses, level, and high score -->
+            <!-- Simplified HUD - just score and lives -->
             <div id="hud">
-                <div class="hud-item">💰 <span id="coins">0</span></div>
                 <div class="hud-item score-item">⭐ <span id="score">0</span> <span id="score-multiplier"
                         class="hidden">x1</span></div>
-                <div class="hud-item">❌ <span id="misses">0</span>/3</div>
-                <div class="hud-item penalty-item">⚠️ <span id="penalties">0</span>/3</div>
-                <div class="hud-item">🔥 <span id="level">1</span></div>
-                <div class="hud-item">🏆 <span id="high-score">0</span></div>
-                <div class="hud-item fastest-finger">⚡ <span id="fastest-finger">0ms</span> <span
-                        id="reaction-trend"></span></div>
-                <div class="hud-item checkpoint-item hidden" id="checkpoint-indicator">💾 <span
-                        id="checkpoint-status">Ready</span></div>
+                <div class="hud-item lives-item">❤️ <span id="lives">3</span></div>
+            </div>
+
+            <!-- Trick indicator (shown during tricks) -->
+            <div id="trick-indicator" class="hidden">
+                <span id="trick-icon">⚠️</span>
+                <span id="trick-name">TRICK!</span>
             </div>
 
             <!-- Combo display (floating) -->
             <div id="combo-display" class="hidden">
                 <div id="combo-text">COMBO!</div>
                 <div id="combo-count">x1</div>
-            </div>
-
-            <!-- Timer bar showing time remaining to respond -->
-            <div id="timer-container" class="hidden">
-                <div id="timer-bar"></div>
-                <div id="timer-text">0.00s</div>
             </div>
 
             <!-- Character area with Tung Sahur character and call indicator -->
@@ -89,8 +72,34 @@
                 <div id="fake-hint" class="hidden">🎭 FAKE!</div>
             </div>
 
+            <!-- Timer bar (above tap button) -->
+            <div id="timer-container" class="hidden">
+                <div id="timer-bar"></div>
+                <div id="timer-text">0.00s</div>
+            </div>
+
             <!-- Tap button that player needs to click -->
-            <div id="tap-area">TAP!</div>
+            <div id="tap-area" class="tap-hidden">TAP!</div>
+
+            <!-- Bottom bar - level and high score -->
+            <div id="bottom-bar">
+                <div class="bottom-item">🔥 <span id="level">1</span></div>
+                <div id="difficulty-tier-badge" class="difficulty-tier-gentle">
+                    <span id="difficulty-tier-name">Gentle Wake-Up</span>
+                </div>
+                <div class="bottom-item">🏆 <span id="high-score">0</span></div>
+            </div>
+
+            <!-- Hidden elements for game state (not displayed but needed for JS) -->
+            <div class="game-state-hidden">
+                <span id="coins">0</span>
+                <span id="misses">0</span>
+                <span id="penalties">0</span>
+                <span id="fastest-finger">0</span>
+                <span id="reaction-trend"></span>
+                <span id="checkpoint-status">Ready</span>
+            </div>
+            <div id="checkpoint-indicator" class="hidden"></div>
 
             <!-- Cheat code input (hidden by default) -->
             <div id="cheat-container" class="hidden">
@@ -101,23 +110,29 @@
 
         <!-- Game over screen -->
         <div id="game-over-screen" class="hidden">
-            <h1 style="font-size: 3rem; margin-bottom: 1rem; text-align: center;">🏏</h1>
-            <h2 style="font-size: 1.8rem; color: #e94560; margin-bottom: 1rem; text-align: center; max-width: 90%; margin-left: auto; margin-right: auto;">TUNG TUNG TUNG SAHUR CAME!</h2>
-            <p style="font-size: 2rem; margin-bottom: 0.5rem;">Score: <span id="final-score">0</span></p>
-            <p style="font-size: 1.5rem; margin-bottom: 1rem; color: #ffd700;">🏆 High Score: <span
-                    id="final-high-score">0</span></p>
-            <div id="checkpoint-info" class="hidden"
-                style="font-size: 1.2rem; margin-bottom: 1.5rem; padding: 15px; background: rgba(255, 215, 0, 0.1); border: 2px solid #ffd700; border-radius: 10px;">
-                <p style="margin: 0 0 10px 0;">💾 Checkpoint Available!</p>
-                <p style="margin: 0; color: #00ff88;">Resume from: <span id="checkpoint-tier-name">—</span></p>
-                <p style="margin: 5px 0 0 0; font-size: 1rem;">Level <span id="checkpoint-level">—</span> | Score: <span
+            <div class="game-over-character">
+                <img src="./tung_tung_tung_sahur.jpeg" alt="Tung Sahur" class="game-over-img">
+            </div>
+            <h2 class="game-over-title">TUNG TUNG TUNG SAHUR CAME!</h2>
+            <div class="score-display">
+                <div class="final-score-label">SCORE</div>
+                <div class="final-score-value" id="final-score">0</div>
+            </div>
+            <div class="high-score-display">
+                <span class="trophy">🏆</span> Best: <span id="final-high-score">0</span>
+            </div>
+            <div id="checkpoint-info" class="hidden checkpoint-box">
+                <p class="checkpoint-title">💾 Checkpoint Available!</p>
+                <p class="checkpoint-tier">Resume from: <span id="checkpoint-tier-name">—</span></p>
+                <p class="checkpoint-details">Level <span id="checkpoint-level">—</span> | Score: <span
                         id="checkpoint-score">—</span></p>
             </div>
-            <button id="restart-btn">PLAY AGAIN</button>
-            <button id="resume-checkpoint-btn" class="hidden">RESUME FROM CHECKPOINT</button>
-            <button id="share-score-btn" style="margin-top: 1rem;">📋 SHARE SCORE</button>
+            <div class="game-over-buttons">
+                <button id="restart-btn" class="btn-primary">PLAY AGAIN</button>
+                <button id="resume-checkpoint-btn" class="hidden btn-secondary">RESUME FROM CHECKPOINT</button>
+            </div>
         </div>
-        
+
         <!-- Pause screen overlay -->
         <div id="pause-screen" class="hidden overlay">
             <div class="modal">
@@ -127,78 +142,13 @@
                 <button id="quit-btn" class="btn-secondary">QUIT TO MENU</button>
             </div>
         </div>
-        
-        <!-- Leaderboard screen -->
-        <div id="leaderboard-screen" class="hidden overlay">
-            <div class="modal wide">
-                <h2>📊 LEADERBOARD</h2>
-                <div class="leaderboard-tabs">
-                    <button class="tab-btn active" data-sort="score">🏆 High Score</button>
-                    <button class="tab-btn" data-sort="level">🔥 Max Level</button>
-                    <button class="tab-btn" data-sort="fastestReaction">⚡ Fastest</button>
-                </div>
-                <div id="leaderboard-list" class="leaderboard-list">
-                    <!-- Populated by JS -->
-                </div>
-                <div class="stats-summary" id="stats-summary">
-                    <!-- Populated by JS -->
-                </div>
-                <button id="close-leaderboard-btn" class="btn-secondary">CLOSE</button>
-                <button id="clear-leaderboard-btn" class="btn-danger">CLEAR ALL</button>
-            </div>
-        </div>
-        
-        <!-- Settings screen -->
-        <div id="settings-screen" class="hidden overlay">
-            <div class="modal">
-                <h2>⚙️ SETTINGS</h2>
-                
-                <div class="setting-group">
-                    <label>🎨 Color Theme</label>
-                    <select id="theme-select">
-                        <option value="default">Default (Purple/Pink)</option>
-                        <option value="ocean">Ocean Blue</option>
-                        <option value="forest">Forest Green</option>
-                        <option value="sunset">Sunset Orange</option>
-                        <option value="midnight">Midnight Black</option>
-                    </select>
-                </div>
-                
-                <div class="setting-group">
-                    <label>🔊 Volume</label>
-                    <input type="range" id="volume-slider" min="0" max="100" value="100">
-                    <span id="volume-value">100%</span>
-                </div>
-                
-                <div class="setting-group">
-                    <label>
-                        <input type="checkbox" id="mute-toggle">
-                        🔇 Mute All Sounds
-                    </label>
-                </div>
-                
-                <div class="setting-group">
-                    <label>📏 Difficulty Scaling</label>
-                    <select id="difficulty-select">
-                        <option value="auto">Auto (Adaptive)</option>
-                        <option value="easy">Easy Start</option>
-                        <option value="normal">Normal</option>
-                        <option value="hard">Hard</option>
-                        <option value="brutal">Brutal</option>
-                    </select>
-                </div>
-                
-                <button id="close-settings-btn" class="btn-primary">SAVE & CLOSE</button>
-            </div>
-        </div>
-        
-        <!-- Feedback button (always visible) -->
-        <button id="feedback-btn" class="floating-btn" title="Leave Feedback">💬</button>
+
+
     </div>
 
     <!-- Load game JavaScript as module -->
     <script type="module" src="game.js"></script>
-    
+
     <!-- Service Worker Registration -->
     <script>
         if ('serviceWorker' in navigator) {

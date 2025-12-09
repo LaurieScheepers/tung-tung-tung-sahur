@@ -3,6 +3,149 @@
    Endless difficulty scaling - survive as long as you can!
    ============================================ */
 
+/* ============================================
+   PARTICLE SYSTEM CLASS
+   Canvas-based particles for visual effects
+   ============================================ */
+class ParticleSystem {
+    constructor() {
+        this.canvas = document.getElementById('particle-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.particles = [];
+        this.isRunning = false;
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+    }
+
+    resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+    }
+
+    start() {
+        if (this.isRunning) return;
+        this.isRunning = true;
+        this.animate();
+    }
+
+    stop() {
+        this.isRunning = false;
+        this.particles = [];
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+
+    animate() {
+        if (!this.isRunning) return;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.particles = this.particles.filter(p => p.life > 0);
+        this.particles.forEach(p => {
+            p.update();
+            p.draw(this.ctx);
+        });
+        if (this.particles.length > 0) {
+            requestAnimationFrame(() => this.animate());
+        } else {
+            this.isRunning = false;
+        }
+    }
+
+    emit(x, y, type = 'success', count = 15) {
+        const colours = {
+            success: ['#ffd700', '#ffaa00', '#ff6600', '#00ff88'],
+            fast: ['#00fff7', '#00aaff', '#b537f2', '#ff00ff'],
+            combo: ['#ff2d6a', '#ff6600', '#ffd700', '#ff0000'],
+            miss: ['#ff3333', '#ff0000', '#aa0000', '#660000'],
+            levelUp: ['#ffd700', '#00ff88', '#00fff7', '#b537f2', '#ff2d6a']
+        };
+        const cols = colours[type] || colours.success;
+        for (let i = 0; i < count; i++) {
+            this.particles.push(new Particle(x, y, cols[Math.floor(Math.random() * cols.length)], type));
+        }
+        this.start();
+    }
+
+    burstRing(x, y, colour = '#ffd700', count = 24) {
+        const angleStep = (Math.PI * 2) / count;
+        for (let i = 0; i < count; i++) {
+            const angle = i * angleStep;
+            const p = new Particle(x, y, colour, 'ring');
+            p.vx = Math.cos(angle) * (3 + Math.random() * 2);
+            p.vy = Math.sin(angle) * (3 + Math.random() * 2);
+            this.particles.push(p);
+        }
+        this.start();
+    }
+
+    trail(x, y, colour = '#00fff7') {
+        for (let i = 0; i < 3; i++) {
+            const p = new Particle(x + (Math.random() - 0.5) * 20, y + (Math.random() - 0.5) * 20, colour, 'trail');
+            p.life = 20;
+            p.size = 4 + Math.random() * 4;
+            this.particles.push(p);
+        }
+        this.start();
+    }
+}
+
+class Particle {
+    constructor(x, y, colour, type = 'default') {
+        this.x = x;
+        this.y = y;
+        this.colour = colour;
+        this.type = type;
+        this.size = type === 'ring' ? 4 : (3 + Math.random() * 6);
+        this.life = type === 'trail' ? 20 : (40 + Math.random() * 30);
+        this.maxLife = this.life;
+        this.gravity = type === 'miss' ? 0.15 : 0.08;
+        if (type === 'ring') {
+            this.vx = 0;
+            this.vy = 0;
+            this.gravity = 0;
+        } else {
+            this.vx = (Math.random() - 0.5) * 8;
+            this.vy = (Math.random() - 0.5) * 8 - 3;
+        }
+        this.rotation = Math.random() * Math.PI * 2;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.2;
+    }
+
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += this.gravity;
+        this.vx *= 0.98;
+        this.life--;
+        this.rotation += this.rotationSpeed;
+    }
+
+    draw(ctx) {
+        const alpha = this.life / this.maxLife;
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.globalAlpha = alpha;
+        if (this.type === 'combo') {
+            ctx.beginPath();
+            ctx.moveTo(0, -this.size);
+            ctx.lineTo(this.size * 0.6, this.size);
+            ctx.lineTo(-this.size * 0.6, this.size);
+            ctx.closePath();
+            ctx.fillStyle = this.colour;
+            ctx.shadowColor = this.colour;
+            ctx.shadowBlur = 10;
+            ctx.fill();
+        } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, this.size * alpha, 0, Math.PI * 2);
+            ctx.fillStyle = this.colour;
+            ctx.shadowColor = this.colour;
+            ctx.shadowBlur = 15;
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+}
+
 // ============================================
 // CONFIGURATION
 // ============================================
@@ -94,8 +237,12 @@ class Game {
         this.fastestReaction = Infinity;
         this.currentReactionStart = 0;
 
-        // Lives system for cheat code
-        this.maxLives = 3;  // Can be increased with cheat code
+        // Enhanced lives system - separate pools for balance
+        this.maxMissLives = 5;      // Lives for missed drums
+        this.maxPenaltyLives = 5;   // Lives for early taps
+        this.missLives = 5;         // Current miss lives
+        this.penaltyLives = 5;      // Current penalty lives
+        this.maxLives = 3;          // Legacy - for cheat code compatibility
 
         // NEW: Adaptive difficulty tracking
         this.reactionTimeHistory = [];     // Stores last 15 reaction times
@@ -113,7 +260,7 @@ class Game {
         this.currentCheckpoint = null;     // Stored checkpoint data
         this.checkpointReady = false;      // Whether checkpoint can be saved
 
-        // NEW: Difficulty tiers
+        // NEW: Extended difficulty tiers for advanced players
         this.difficultyTiers = [
             { name: 'Gentle Wake-Up', min: 1, max: 5, class: 'difficulty-tier-gentle' },
             { name: 'Morning Stretch', min: 6, max: 10, class: 'difficulty-tier-morning' },
@@ -121,13 +268,18 @@ class Game {
             { name: 'Drum Master', min: 16, max: 20, class: 'difficulty-tier-master' },
             { name: 'Speed Demon', min: 21, max: 30, class: 'difficulty-tier-speed' },
             { name: "Tung Sahur's Challenge", min: 31, max: 40, class: 'difficulty-tier-challenge' },
-            { name: 'Legendary Drummer', min: 41, max: Infinity, class: 'difficulty-tier-legendary' }
+            { name: 'Legendary Drummer', min: 41, max: 50, class: 'difficulty-tier-legendary' },
+            { name: 'Godlike Reflexes', min: 51, max: 60, class: 'difficulty-tier-godlike' },
+            { name: 'Time Bender', min: 61, max: 75, class: 'difficulty-tier-timebender' },
+            { name: "Sahur's Avatar", min: 76, max: 100, class: 'difficulty-tier-avatar' },
+            { name: 'Transcendent', min: 101, max: Infinity, class: 'difficulty-tier-transcendent' }
         ];
 
         // Game flow control flags
         this.isWaiting = false;        // Waiting for player to tap
         this.isDebouncing = false;     // Preventing double-taps
         this.cheatCodeActive = false;  // Cheat code input visibility
+        this.isPaused = false;         // Game pause state
 
         // NEW: Advanced trick state flags
         this.currentCallIsDontTap = false;      // Reverse psychology flag
@@ -210,11 +362,100 @@ class Game {
             checkpointScore: document.getElementById('checkpoint-score'),
             resumeCheckpointBtn: document.getElementById('resume-checkpoint-btn'),
             // NEW: Reaction trend indicator
-            reactionTrend: document.getElementById('reaction-trend')
+            reactionTrend: document.getElementById('reaction-trend'),
+            // NEW: Lives display (combined misses + penalties)
+            livesDisplay: document.getElementById('lives'),
+            // NEW: Trick indicator elements
+            trickIndicator: document.getElementById('trick-indicator'),
+            trickIcon: document.getElementById('trick-icon'),
+            trickName: document.getElementById('trick-name'),
+            // Pause screen elements
+            pauseBtn: document.getElementById('pause-btn'),
+            pauseScreen: document.getElementById('pause-screen'),
+            resumeBtn: document.getElementById('resume-btn'),
+            quitBtn: document.getElementById('quit-btn')
         };
+
+        // NEW: Trick names for display
+        this.trickNames = {
+            'delayed': 'SLEEPY SAHUR',
+            'wrong_color': 'COLOUR TRICK',
+            'silent': 'QUIET MODE',
+            'double': 'DOUBLE TROUBLE',
+            'moving': 'BOUNCY!',
+            'flickering': 'BLINKY',
+            'reverse_psychology': 'WAIT TO WIN!',
+            'phantom_drum': 'GHOST BEAT',
+            'ghost_input': 'GHOST!',
+            'speed_trap': 'NOT TOO FAST!',
+            'time_dilation': 'TIME WARP',
+            'panic_mode': 'PANIC!',
+            'double_tap': 'TAP TAP!',
+            'decoy_barrage': 'DECOYS!',
+            'mirror_mode': 'MIRROR',
+            'morphing_button': 'SHAPE SHIFTER',
+            'spin_cycle': 'SPIN CYCLE!',
+            'size_chaos': 'SIZE CHAOS!',
+            'gravity_drop': 'GRAVITY DROP!',
+            'orbit_mode': 'ORBIT MODE!',
+            'bounce_madness': 'BOUNCE MADNESS!',
+            'corner_ambush': 'CORNER AMBUSH!',
+            'fake_out': 'FAKE OUT!',
+            'invisible_button': 'NOW YOU SEE ME...',
+            'countdown_bomb': 'COUNTDOWN BOMB!',
+            'clone_army': 'CLONE ARMY!',
+            'strobe_light': 'STROBE LIGHT!',
+            'screen_flip': 'UPSIDE DOWN!',
+            'blur_vision': 'BLUR VISION!',
+            'whisper_mode': 'WHISPER MODE!',
+            'chaos_storm': 'CHAOS STORM!!!'
+        };
+
+        this.trickInstructions = {
+            'delayed': 'TAP when ready',
+            'wrong_color': 'Still TAP!',
+            'silent': 'TAP (no sound)',
+            'double': 'TAP once only',
+            'moving': 'Chase & TAP!',
+            'flickering': 'TAP the button',
+            'reverse_psychology': "DON'T TAP - WAIT!",
+            'phantom_drum': 'WAIT for visual',
+            'ghost_input': 'WAIT for real',
+            'speed_trap': 'TAP after 0.3s',
+            'time_dilation': 'Timer lies!',
+            'panic_mode': 'TAP fast!',
+            'double_tap': 'TAP twice!',
+            'decoy_barrage': 'Find REAL one',
+            'mirror_mode': 'Button moved!',
+            'morphing_button': 'TAP any shape',
+            'spin_cycle': 'TAP the spinner!',
+            'size_chaos': 'TAP any size!',
+            'gravity_drop': 'Catch it falling!',
+            'orbit_mode': 'Chase the orbit!',
+            'bounce_madness': 'Catch the bounce!',
+            'corner_ambush': 'Find the corner!',
+            'fake_out': 'WAIT - not real!',
+            'invisible_button': 'Remember location!',
+            'countdown_bomb': 'TAP on ZERO!',
+            'clone_army': 'Find the REAL one!',
+            'strobe_light': 'TAP in the flash!',
+            'screen_flip': 'Upside down TAP!',
+            'blur_vision': 'TAP through blur!',
+            'whisper_mode': 'Listen carefully!',
+            'chaos_storm': 'GOOD LUCK!'
+        };
+
+        this.waitToWinTricks = ['reverse_psychology'];
+        this.currentCallShouldWait = false;
 
         // Audio context for sound generation
         this.audioContext = null;
+
+        // Particle system for visual effects
+        this.particleSystem = null;
+
+        // Combo fire element reference
+        this.comboFireElement = null;
 
         // Initialize the game
         this.init();
@@ -228,6 +469,7 @@ class Game {
         await this.loadCharacterImage();
         this.bindEvents();
         this.updateHighScoreDisplay();
+        this.particleSystem = new ParticleSystem();
     }
 
     /* ============================================
@@ -260,6 +502,71 @@ class Game {
      */
     updateHighScoreDisplay() {
         this.elements.highScoreDisplay.textContent = this.highScore;
+    }
+
+    /**
+     * Update lives display - shows combined remaining lives
+     */
+    updateLivesDisplay() {
+        const totalRemaining = this.missLives + this.penaltyLives;
+        if (this.elements.livesDisplay) {
+            this.elements.livesDisplay.textContent = totalRemaining;
+            const livesItem = this.elements.livesDisplay.parentElement;
+            if (totalRemaining <= 3) {
+                livesItem.classList.add('danger');
+            } else {
+                livesItem.classList.remove('danger');
+            }
+        }
+    }
+
+    /**
+     * Award bonus lives at level milestones
+     */
+    checkLifeBonus() {
+        if (this.level % 10 === 0 && this.level > 0) {
+            const bonusLives = 1;
+            this.maxMissLives = Math.min(this.maxMissLives + bonusLives, 8);
+            this.maxPenaltyLives = Math.min(this.maxPenaltyLives + bonusLives, 8);
+            this.missLives = Math.min(this.missLives + bonusLives, this.maxMissLives);
+            this.penaltyLives = Math.min(this.penaltyLives + bonusLives, this.maxPenaltyLives);
+            this.showLifeBonus();
+        }
+    }
+
+    /**
+     * Show life bonus notification
+     */
+    showLifeBonus() {
+        const hint = document.createElement('div');
+        hint.className = 'reaction-feedback feedback-great';
+        hint.textContent = '+1 LIFE!';
+        this.elements.characterArea.appendChild(hint);
+        setTimeout(() => hint.remove(), 800);
+    }
+
+    /**
+     * Regenerate penalty life after sustained success
+     */
+    checkLifeRegeneration() {
+        if (this.consecutiveSuccesses > 0 && this.consecutiveSuccesses % 20 === 0) {
+            if (this.penaltyLives < this.maxPenaltyLives) {
+                this.penaltyLives++;
+                this.showLifeRegen();
+                this.updateLivesDisplay();
+            }
+        }
+    }
+
+    /**
+     * Show life regeneration notification
+     */
+    showLifeRegen() {
+        const hint = document.createElement('div');
+        hint.className = 'reaction-feedback feedback-perfect';
+        hint.textContent = 'LIFE RESTORED!';
+        this.elements.characterArea.appendChild(hint);
+        setTimeout(() => hint.remove(), 800);
     }
 
     /* ============================================
@@ -319,18 +626,18 @@ class Game {
         // Restart button
         this.elements.restartBtn.addEventListener('click', () => this.restart());
 
-        // Tap area (main game button)
-        this.elements.tapArea.addEventListener('click', (e) => {
+        // Tap area (main game button) - handler for both click and touch
+        const handleTapInput = (e) => {
             e.stopPropagation();
             e.preventDefault();
-
-            // NEW: Check if player clicked too early (before SAHUR appears)
             if (!this.isWaiting && !this.isDebouncing) {
                 this.handleEarlyClick();
             } else if (this.isWaiting) {
                 this.handleTap();
             }
-        });
+        };
+        this.elements.tapArea.addEventListener('click', handleTapInput);
+        this.elements.tapArea.addEventListener('touchend', handleTapInput, { passive: false });
 
         // Miss click detection (clicking anywhere else during wait)
         this.elements.gameScreen.addEventListener('click', (e) => {
@@ -368,6 +675,17 @@ class Game {
 
         // NEW: Resume from checkpoint button
         this.elements.resumeCheckpointBtn.addEventListener('click', () => this.resumeFromCheckpoint());
+
+        // Pause functionality
+        if (this.elements.pauseBtn) {
+            this.elements.pauseBtn.addEventListener('click', () => this.pauseGame());
+        }
+        if (this.elements.resumeBtn) {
+            this.elements.resumeBtn.addEventListener('click', () => this.resumeGame());
+        }
+        if (this.elements.quitBtn) {
+            this.elements.quitBtn.addEventListener('click', () => this.quitToMenu());
+        }
     }
 
     /* ============================================
@@ -444,6 +762,7 @@ class Game {
         // Reset all trick state flags to prevent state bleed
         this.currentCallIsDontTap = false;
         this.currentCallIsSpeedTrap = false;
+        this.currentCallShouldWait = false;
         this.speedTrapMinimum = 0;
         this.panicSequenceActive = false;
         this.panicSequenceCount = 0;
@@ -581,28 +900,37 @@ class Game {
             this.averageReactionTime = sum / this.reactionTimeHistory.length;
         }
 
-        // ENHANCED: Aggressive adaptive difficulty adjustments
-        // Good players get surprised with harder difficulty spikes
-        if (this.averageReactionTime < 250) {
-            // Extremely fast - AGGRESSIVE difficulty increase
-            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.2, 3.5);
-        } else if (this.averageReactionTime < 350) {
+        // ENHANCED: ULTRA-aggressive adaptive difficulty for skilled players
+        // The better you play, the harder it gets - FAST
+        if (this.averageReactionTime < 200) {
+            // Pro gamer - MAXIMUM difficulty spike
+            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.3, 4.0);
+        } else if (this.averageReactionTime < 300) {
+            // Extremely fast - AGGRESSIVE increase
+            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.2, 4.0);
+        } else if (this.averageReactionTime < 400) {
             // Very fast - significant increase
-            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.15, 3.5);
-        } else if (this.averageReactionTime < 500) {
+            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.15, 4.0);
+        } else if (this.averageReactionTime < 600) {
             // Fast - moderate increase
-            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.08, 3.5);
-        } else if (this.averageReactionTime > 800) {
+            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.1, 4.0);
+        } else if (this.averageReactionTime > 900) {
             // Slow - ease difficulty
-            this.difficultyMultiplier = Math.max(this.difficultyMultiplier - 0.08, 0.5);
-        } else if (this.averageReactionTime > 1000) {
+            this.difficultyMultiplier = Math.max(this.difficultyMultiplier - 0.1, 0.5);
+        } else if (this.averageReactionTime > 1200) {
             // Very slow - significant ease
-            this.difficultyMultiplier = Math.max(this.difficultyMultiplier - 0.15, 0.4);
+            this.difficultyMultiplier = Math.max(this.difficultyMultiplier - 0.2, 0.4);
         }
-        
-        // BONUS: Consecutive success streak bonus difficulty
+
+        // STREAK BONUSES: Consecutive successes accelerate difficulty
+        if (this.consecutiveSuccesses >= 5) {
+            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.05, 4.0);
+        }
+        if (this.consecutiveSuccesses >= 10) {
+            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.1, 4.0);
+        }
         if (this.consecutiveSuccesses >= 15) {
-            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.05, 3.5);
+            this.difficultyMultiplier = Math.min(this.difficultyMultiplier + 0.15, 4.0);
         }
 
         // Update reaction trend indicator
@@ -631,13 +959,87 @@ class Game {
         // Base delay with adaptive multiplier applied
         // ENHANCED: Faster level scaling (35ms per level instead of 25ms)
         const baseDelay = Math.max(this.baseDelay - (this.level * 35), 700);
-        const delay = baseDelay / this.difficultyMultiplier; // Faster multiplier = shorter delay
-        
+        const delay = baseDelay / this.difficultyMultiplier;
+
         // Add slight randomization for unpredictability (±10%)
         const randomFactor = 0.9 + (Math.random() * 0.2);
         const finalDelay = delay * randomFactor;
-        
+
+        // Hide button at start of each round
+        this.hideButton();
+
+        // ENHANCED: Adaptive button visibility timing based on level
+        let revealTime;
+        if (this.level <= 10) {
+            revealTime = 2000;  // Easy - 2 seconds warning
+        } else if (this.level <= 20) {
+            revealTime = 1500;  // Medium - 1.5 seconds
+        } else if (this.level <= 30) {
+            revealTime = 1000;  // Hard - 1 second
+        } else if (this.level <= 40) {
+            revealTime = 600;   // Very hard - 0.6 seconds
+        } else if (this.level <= 60) {
+            revealTime = 400;   // Extreme - 0.4 seconds
+        } else {
+            revealTime = 200;   // Insane - 0.2 seconds (near-instant)
+        }
+
+        const revealDelay = Math.max(finalDelay - revealTime, 50);
+
+        // Reveal button before the call
+        this.safeSetTimeout(() => this.revealButton(), revealDelay);
+
+        // ENHANCED: Random button position shift at higher levels
+        if (this.level >= 15 && Math.random() < 0.3) {
+            this.safeSetTimeout(() => this.shiftButtonPosition(), revealDelay + 100);
+        }
+
         this.callTimeout = this.safeSetTimeout(() => this.makeCall(), finalDelay);
+    }
+
+    /**
+     * Randomly shift button position to confuse player
+     */
+    shiftButtonPosition() {
+        if (this.level >= 25 && Math.random() < 0.4) {
+            // Teleport effect - multiple jumps
+            let jumps = 2 + Math.floor(Math.random() * 2);
+            const jumpInterval = this.safeSetInterval(() => {
+                this.moveButtonRandom();
+                jumps--;
+                if (jumps <= 0) {
+                    clearInterval(jumpInterval);
+                    this.activeIntervals.delete(jumpInterval);
+                }
+            }, 200);
+        } else {
+            this.moveButtonRandom();
+        }
+    }
+
+    /**
+     * Move button to random position
+     */
+    moveButtonRandom() {
+        const positions = ['20%', '35%', '50%', '65%', '80%'];
+        const newPos = positions[Math.floor(Math.random() * positions.length)];
+        this.elements.tapArea.style.left = newPos;
+    }
+
+    /**
+     * Hide the tap button (start of round)
+     */
+    hideButton() {
+        this.elements.tapArea.classList.add('tap-hidden');
+        this.elements.tapArea.classList.remove('tap-revealing');
+    }
+
+    /**
+     * Reveal the tap button with animation
+     */
+    revealButton() {
+        this.elements.tapArea.classList.remove('tap-hidden');
+        this.elements.tapArea.classList.add('tap-revealing');
     }
 
     /**
@@ -653,9 +1055,9 @@ class Game {
         // Start timer countdown display
         this.startTimer();
 
-        // NEW: Progressive trick system starts at level 10
-        const trickChance = this.level >= 10 ? Math.min((this.level - 10) * 0.02 + 0.1, 0.4) : 0;
-        const useTrick = this.level >= 10 && Math.random() < trickChance;
+        // ENHANCED: Progressive trick system starts at level 8 (was 10)
+        const trickChance = this.level >= 8 ? Math.min((this.level - 8) * 0.025 + 0.12, 0.5) : 0;
+        const useTrick = this.level >= 8 && Math.random() < trickChance;
 
         if (useTrick) {
             // Select trick type based on level (can be single or combination)
@@ -701,7 +1103,11 @@ class Game {
         // Set timeout for missed call if player doesn't respond
         this.responseTimeout = this.safeSetTimeout(() => {
             if (this.isWaiting) {
-                this.missCall();
+                if (this.currentCallShouldWait) {
+                    this.successfulWait();
+                } else {
+                    this.missCall();
+                }
             }
         }, this.responseWindow);
     }
@@ -726,32 +1132,33 @@ class Game {
     selectTrickType() {
         const tricks = [];
 
-        // Basic tricks (Level 10+)
-        if (this.level >= 10) {
+        // Basic tricks (Level 8+)
+        if (this.level >= 8) {
             tricks.push('delayed');
         }
-        if (this.level >= 15) {
-            tricks.push('wrong_color', 'silent');
+        if (this.level >= 10) {
+            tricks.push('moving');
         }
-
-        // Advanced tricks unlock progressively
-        if (this.level >= 18) {
+        if (this.level >= 12) {
+            tricks.push('wrong_color', 'silent', 'spin_cycle');  // NEW: spin_cycle
+        }
+        if (this.level >= 14) {
+            tricks.push('size_chaos');  // NEW
+        }
+        if (this.level >= 15) {
             tricks.push('reverse_psychology');
         }
-        if (this.level >= 19) {
-            tricks.push('phantom_drum');
+        if (this.level >= 16) {
+            tricks.push('phantom_drum', 'gravity_drop');  // NEW: gravity_drop
         }
-        if (this.level >= 20) {
-            tricks.push('double', 'moving', 'ghost_input');
+        if (this.level >= 18) {
+            tricks.push('double', 'ghost_input', 'mirror_mode', 'orbit_mode');  // NEW: orbit_mode
         }
         if (this.level >= 21) {
             tricks.push('morphing_button');
         }
         if (this.level >= 22) {
-            tricks.push('speed_trap');
-        }
-        if (this.level >= 23) {
-            tricks.push('mirror_mode');
+            tricks.push('speed_trap', 'bounce_madness', 'corner_ambush');  // NEW: bounce, corner
         }
         if (this.level >= 24) {
             tricks.push('panic_mode');
@@ -760,20 +1167,37 @@ class Game {
             tricks.push('flickering', 'time_dilation');
         }
         if (this.level >= 26) {
-            tricks.push('decoy_barrage');
+            tricks.push('decoy_barrage', 'fake_out', 'invisible_button');  // NEW: fake_out, invisible
         }
         if (this.level >= 27) {
             tricks.push('double_tap');
         }
+        if (this.level >= 30) {
+            tricks.push('countdown_bomb', 'clone_army');  // NEW: countdown, clones
+        }
+        if (this.level >= 35) {
+            tricks.push('strobe_light', 'blur_vision');  // NEW: strobe, blur
+        }
+        if (this.level >= 40) {
+            tricks.push('screen_flip', 'whisper_mode');  // NEW: flip, whisper
+        }
+        if (this.level >= 50) {
+            tricks.push('chaos_storm');  // NEW: THE ULTIMATE!
+        }
 
         // Level 30+: Possibility of trick combinations
-        if (this.level >= 30 && Math.random() < 0.2) {
+        if (this.level >= 30 && Math.random() < 0.25) {
             return this.selectTrickCombination();
         }
 
         // Level 41+: Higher chance of combinations
-        if (this.level >= 41 && Math.random() < 0.3) {
+        if (this.level >= 41 && Math.random() < 0.35) {
             return this.selectTrickCombination();
+        }
+
+        // Level 50+: CHAOS STORM has higher chance!
+        if (this.level >= 50 && Math.random() < 0.15) {
+            return 'chaos_storm';
         }
 
         // Select random trick from available tricks
@@ -808,6 +1232,9 @@ class Game {
      * NEW: Handle both single tricks and combinations
      */
     executeTrick(trickType) {
+        // Show trick indicator
+        this.showTrickIndicator(trickType);
+
         // Handle trick combinations (array)
         if (Array.isArray(trickType)) {
             trickType.forEach(trick => this.executeSingleTrick(trick));
@@ -816,6 +1243,47 @@ class Game {
 
         // Handle single trick
         this.executeSingleTrick(trickType);
+    }
+
+    /**
+     * Show trick indicator with appropriate name
+     */
+    showTrickIndicator(trickType) {
+        if (!this.elements.trickIndicator) return;
+
+        // Get trick name and instruction (handle arrays for combinations)
+        let trickKey = Array.isArray(trickType) ? trickType[0] : trickType;
+        let displayName = this.trickNames[trickKey] || 'TRICK!';
+        let instruction = this.trickInstructions[trickKey] || 'TAP!';
+
+        // For combinations, show "COMBO!"
+        if (Array.isArray(trickType) && trickType.length > 1) {
+            displayName = 'COMBO TRICK!';
+            instruction = 'Be careful!';
+        }
+
+        // Check if this is a wait-to-win trick
+        if (this.waitToWinTricks.includes(trickKey)) {
+            this.currentCallShouldWait = true;
+            this.elements.trickIcon.textContent = '🛑';
+        } else {
+            this.elements.trickIcon.textContent = '⚠️';
+        }
+
+        this.elements.trickName.innerHTML = `${displayName}<br><small style="font-size:0.7em;opacity:0.9">${instruction}</small>`;
+        this.elements.trickIndicator.classList.remove('hidden');
+
+        // Auto-hide after 2.5 seconds (longer for reading instruction)
+        this.safeSetTimeout(() => this.hideTrickIndicator(), 2500);
+    }
+
+    /**
+     * Hide trick indicator
+     */
+    hideTrickIndicator() {
+        if (this.elements.trickIndicator) {
+            this.elements.trickIndicator.classList.add('hidden');
+        }
     }
 
     /**
@@ -873,6 +1341,53 @@ class Game {
                 break;
             case 'morphing_button':
                 this.activateMorphingButton();
+                break;
+
+            // CHAOS TRICKS - NEW!
+            case 'spin_cycle':
+                this.activateSpinCycle();
+                break;
+            case 'size_chaos':
+                this.activateSizeChaos();
+                break;
+            case 'gravity_drop':
+                this.activateGravityDrop();
+                break;
+            case 'orbit_mode':
+                this.activateOrbitMode();
+                break;
+            case 'bounce_madness':
+                this.activateBounceMadness();
+                break;
+            case 'corner_ambush':
+                this.activateCornerAmbush();
+                break;
+            case 'fake_out':
+                this.activateFakeOut();
+                break;
+            case 'invisible_button':
+                this.activateInvisibleButton();
+                break;
+            case 'countdown_bomb':
+                this.activateCountdownBomb();
+                break;
+            case 'clone_army':
+                this.activateCloneArmy();
+                break;
+            case 'strobe_light':
+                this.activateStrobeLight();
+                break;
+            case 'screen_flip':
+                this.activateScreenFlip();
+                break;
+            case 'blur_vision':
+                this.activateBlurVision();
+                break;
+            case 'whisper_mode':
+                this.activateWhisperMode();
+                break;
+            case 'chaos_storm':
+                this.activateChaosStorm();
                 break;
 
             default:
@@ -1452,6 +1967,332 @@ class Game {
         }, this.responseWindow + 500);
     }
 
+    /* ============================================
+       CHAOS TRICKS - 15 NEW INSANE MECHANICS!
+       ============================================ */
+
+    /**
+     * SPIN CYCLE - Button rotates rapidly
+     */
+    activateSpinCycle() {
+        this.showNormalCall();
+        this.playDrumSound();
+        this.elements.tapArea.classList.add('spin-cycle');
+
+        this.safeSetTimeout(() => {
+            this.elements.tapArea.classList.remove('spin-cycle');
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * SIZE CHAOS - Button randomly changes size
+     */
+    activateSizeChaos() {
+        this.showNormalCall();
+        this.playDrumSound();
+        this.elements.tapArea.classList.add('size-chaos');
+
+        this.safeSetTimeout(() => {
+            this.elements.tapArea.classList.remove('size-chaos');
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * GRAVITY DROP - Button falls from top of screen
+     */
+    activateGravityDrop() {
+        this.showNormalCall();
+        this.playDrumSound();
+
+        this.elements.tapArea.style.bottom = 'auto';
+        this.elements.tapArea.classList.add('gravity-drop');
+
+        this.safeSetTimeout(() => {
+            this.elements.tapArea.classList.remove('gravity-drop');
+            this.elements.tapArea.style.bottom = '10%';
+            this.elements.tapArea.style.top = '';
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * ORBIT MODE - Button orbits around character
+     */
+    activateOrbitMode() {
+        this.showNormalCall();
+        this.playDrumSound();
+
+        this.elements.tapArea.style.bottom = 'auto';
+        this.elements.tapArea.classList.add('orbit-mode');
+
+        this.safeSetTimeout(() => {
+            this.elements.tapArea.classList.remove('orbit-mode');
+            this.elements.tapArea.style.bottom = '10%';
+            this.elements.tapArea.style.top = '';
+            this.elements.tapArea.style.left = '50%';
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * BOUNCE MADNESS - Button bounces around screen edges
+     */
+    activateBounceMadness() {
+        this.showNormalCall();
+        this.playDrumSound();
+
+        this.elements.tapArea.style.bottom = 'auto';
+        this.elements.tapArea.classList.add('bounce-madness');
+
+        this.safeSetTimeout(() => {
+            this.elements.tapArea.classList.remove('bounce-madness');
+            this.elements.tapArea.style.bottom = '10%';
+            this.elements.tapArea.style.top = '';
+            this.elements.tapArea.style.left = '50%';
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * CORNER AMBUSH - Button appears in random corner
+     */
+    activateCornerAmbush() {
+        this.showNormalCall();
+        this.playDrumSound();
+
+        const corners = ['corner-top-left', 'corner-top-right', 'corner-bottom-left', 'corner-bottom-right'];
+        const corner = corners[Math.floor(Math.random() * corners.length)];
+        this.elements.tapArea.classList.add(corner);
+
+        this.safeSetTimeout(() => {
+            this.elements.tapArea.classList.remove(corner);
+            this.elements.tapArea.style.left = '50%';
+            this.elements.tapArea.style.bottom = '10%';
+            this.elements.tapArea.style.top = '';
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * FAKE OUT - Shows fake MISS text then reveals real button
+     */
+    activateFakeOut() {
+        const fakeMiss = document.createElement('div');
+        fakeMiss.className = 'fake-miss-text';
+        fakeMiss.textContent = 'MISS!';
+        this.elements.characterArea.appendChild(fakeMiss);
+
+        this.safeSetTimeout(() => {
+            fakeMiss.remove();
+            this.showNormalCall();
+            this.playDrumSound();
+        }, 800);
+    }
+
+    /**
+     * INVISIBLE BUTTON - Button fades to invisible, must remember location
+     */
+    activateInvisibleButton() {
+        this.showNormalCall();
+        this.playDrumSound();
+
+        this.safeSetTimeout(() => {
+            this.elements.tapArea.classList.add('invisible-fade');
+        }, 500);
+
+        this.safeSetTimeout(() => {
+            this.elements.tapArea.classList.remove('invisible-fade');
+            this.elements.tapArea.style.opacity = '1';
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * COUNTDOWN BOMB - Must tap exactly when countdown hits 0
+     */
+    activateCountdownBomb() {
+        this.countdownBombActive = true;
+        this.countdownBombSuccess = false;
+
+        let count = 3;
+        const showCount = () => {
+            document.querySelectorAll('.countdown-display').forEach(el => el.remove());
+
+            const display = document.createElement('div');
+            display.className = count > 0 ? 'countdown-display' : 'countdown-display countdown-go';
+            display.textContent = count > 0 ? count : 'TAP!';
+            this.elements.characterArea.appendChild(display);
+
+            if (count > 0) {
+                this.playDrumSoundWithVolume(0.2);
+                count--;
+                this.safeSetTimeout(showCount, 700);
+            } else {
+                this.playDrumSound();
+                this.safeSetTimeout(() => {
+                    display.remove();
+                    this.countdownBombActive = false;
+                }, 1000);
+            }
+        };
+
+        showCount();
+    }
+
+    /**
+     * CLONE ARMY - Multiple buttons appear, only one is real
+     */
+    activateCloneArmy() {
+        this.showNormalCall();
+        this.playDrumSound();
+
+        this.elements.tapArea.style.display = 'none';
+
+        const cloneCount = 4 + Math.min(Math.floor((this.level - 30) / 5), 4);
+        const realIndex = Math.floor(Math.random() * cloneCount);
+        const clones = [];
+
+        for (let i = 0; i < cloneCount; i++) {
+            const clone = document.createElement('div');
+            clone.className = i === realIndex ? 'clone-button real-button' : 'clone-button fake-button';
+            clone.textContent = 'TAP!';
+            clone.style.top = (15 + Math.random() * 60) + '%';
+            clone.style.left = (15 + Math.random() * 70) + '%';
+
+            if (i === realIndex) {
+                clone.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (this.isWaiting) {
+                        this.handleTap();
+                        clones.forEach(c => c.remove());
+                        this.elements.tapArea.style.display = '';
+                    }
+                });
+                clone.addEventListener('touchend', (e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    if (this.isWaiting) {
+                        this.handleTap();
+                        clones.forEach(c => c.remove());
+                        this.elements.tapArea.style.display = '';
+                    }
+                }, { passive: false });
+            } else {
+                clone.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (this.isWaiting) {
+                        this.handleEarlyClick();
+                    }
+                });
+            }
+
+            this.elements.gameScreen.appendChild(clone);
+            clones.push(clone);
+        }
+
+        this.safeSetTimeout(() => {
+            clones.forEach(c => c.remove());
+            this.elements.tapArea.style.display = '';
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * STROBE LIGHT - Screen flashes rapidly, button only visible during flash
+     */
+    activateStrobeLight() {
+        this.showNormalCall();
+        this.playDrumSound();
+
+        const container = document.getElementById('game-container');
+        container.classList.add('strobe-effect');
+
+        this.safeSetTimeout(() => {
+            container.classList.remove('strobe-effect');
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * SCREEN FLIP - Entire game screen flips upside down
+     */
+    activateScreenFlip() {
+        this.showNormalCall();
+        this.playDrumSound();
+
+        const container = document.getElementById('game-container');
+        container.classList.add('screen-flip');
+
+        this.safeSetTimeout(() => {
+            container.classList.remove('screen-flip');
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * BLUR VISION - Screen becomes blurry, slowly clears
+     */
+    activateBlurVision() {
+        this.showNormalCall();
+        this.playDrumSound();
+
+        const container = document.getElementById('game-container');
+        container.classList.add('blur-vision');
+
+        this.safeSetTimeout(() => {
+            container.classList.remove('blur-vision');
+        }, this.responseWindow + 500);
+    }
+
+    /**
+     * WHISPER MODE - Drum plays at very low volume
+     */
+    activateWhisperMode() {
+        this.showNormalCall();
+        this.playDrumSoundWithVolume(0.05);
+    }
+
+    /**
+     * CHAOS STORM - Combines 3 random tricks! THE ULTIMATE!
+     */
+    activateChaosStorm() {
+        const container = document.getElementById('game-container');
+        container.classList.add('chaos-storm');
+
+        const chaosTricks = ['spin_cycle', 'size_chaos', 'blur_vision', 'strobe_light', 'bounce_madness'];
+        const selectedTricks = [];
+        while (selectedTricks.length < 3) {
+            const trick = chaosTricks[Math.floor(Math.random() * chaosTricks.length)];
+            if (!selectedTricks.includes(trick)) {
+                selectedTricks.push(trick);
+            }
+        }
+
+        this.showNormalCall();
+        this.playDrumSound();
+
+        selectedTricks.forEach(trick => {
+            switch (trick) {
+                case 'spin_cycle':
+                    this.elements.tapArea.classList.add('spin-cycle');
+                    break;
+                case 'size_chaos':
+                    this.elements.tapArea.classList.add('size-chaos');
+                    break;
+                case 'blur_vision':
+                    container.classList.add('blur-vision');
+                    break;
+                case 'strobe_light':
+                    container.classList.add('strobe-effect');
+                    break;
+                case 'bounce_madness':
+                    this.elements.tapArea.style.bottom = 'auto';
+                    this.elements.tapArea.classList.add('bounce-madness');
+                    break;
+            }
+        });
+
+        this.safeSetTimeout(() => {
+            container.classList.remove('chaos-storm', 'blur-vision', 'strobe-effect');
+            this.elements.tapArea.classList.remove('spin-cycle', 'size-chaos', 'bounce-madness');
+            this.elements.tapArea.style.bottom = '10%';
+            this.elements.tapArea.style.top = '';
+            this.elements.tapArea.style.left = '50%';
+        }, this.responseWindow + 500);
+    }
+
     /**
      * Helper: Play drum sound with custom volume
      */
@@ -1513,11 +2354,15 @@ class Game {
         // Reset timer bar styling
         this.elements.timerBar.classList.remove('warning', 'critical');
         this.elements.timerText.classList.remove('critical');
-        this.elements.timerBar.style.width = '100%';
 
-        // NEW: Apply time dilation to visual timer (not actual response window!)
+        // Disable transition, reset to 100%, force reflow, then enable transition
+        this.elements.timerBar.style.transition = 'none';
+        this.elements.timerBar.style.width = '100%';
+        void this.elements.timerBar.offsetWidth; // Force reflow
+
+        // Apply time dilation to visual timer (not actual response window!)
         const visualDuration = this.responseWindow / this.timeDilationMultiplier;
-        this.elements.timerBar.style.transitionDuration = `${visualDuration}ms`;
+        this.elements.timerBar.style.transition = `width ${visualDuration}ms linear`;
 
         // Reset time dilation for next call
         if (this.timeDilationMultiplier !== 1.0) {
@@ -1605,12 +2450,15 @@ class Game {
             if (this.comboCount >= 10) {
                 this.comboMultiplier = 10;
                 this.showComboNotification('SAHUR LEGEND!', 10);
+                this.screenPulse(3);
             } else if (this.comboCount >= 7) {
                 this.comboMultiplier = 5;
                 this.showComboNotification('UNSTOPPABLE!', 5);
+                this.screenPulse(2);
             } else if (this.comboCount >= 5) {
                 this.comboMultiplier = 3;
                 this.showComboNotification('DRUM MASTER!', 3);
+                this.screenPulse(1.5);
             } else if (this.comboCount >= 3) {
                 this.comboMultiplier = 2;
                 this.showComboNotification('ON A ROLL!', 2);
@@ -1671,16 +2519,253 @@ class Game {
         }, 2000);
     }
 
+    showFloatingScore(points, isFast = false) {
+        const existing = document.querySelectorAll('.floating-score');
+        if (existing.length > 3) existing[0].remove();
+
+        const popup = document.createElement('div');
+        popup.className = 'floating-score' + (isFast ? ' fast-bonus' : '');
+        popup.textContent = `+${points}`;
+
+        const tapRect = this.elements.tapArea.getBoundingClientRect();
+        popup.style.left = `${tapRect.left + tapRect.width / 2}px`;
+        popup.style.top = `${tapRect.top}px`;
+
+        document.body.appendChild(popup);
+        setTimeout(() => popup.remove(), 800);
+    }
+
+    showNearMiss() {
+        const existing = this.elements.characterArea.querySelector('.near-miss-hint');
+        if (existing) existing.remove();
+
+        const hint = document.createElement('div');
+        hint.className = 'near-miss-hint';
+        hint.textContent = 'FAST!';
+        this.elements.characterArea.appendChild(hint);
+        setTimeout(() => hint.remove(), 500);
+    }
+
+    showReactionFeedback(reactionTime) {
+        const existing = this.elements.characterArea.querySelector('.reaction-feedback');
+        if (existing) existing.remove();
+
+        let text, colorClass;
+        if (reactionTime < 200) {
+            text = 'PERFECT!';
+            colorClass = 'feedback-perfect';
+        } else if (reactionTime < 350) {
+            text = 'GREAT!';
+            colorClass = 'feedback-great';
+        } else if (reactionTime < 600) {
+            text = 'GOOD!';
+            colorClass = 'feedback-good';
+        } else {
+            return; // No feedback for slower reactions
+        }
+
+        const feedback = document.createElement('div');
+        feedback.className = `reaction-feedback ${colorClass}`;
+        feedback.textContent = text;
+        this.elements.characterArea.appendChild(feedback);
+
+        // Haptic feedback on mobile
+        if (navigator.vibrate && reactionTime < 200) {
+            navigator.vibrate(50);
+        }
+
+        setTimeout(() => feedback.remove(), 600);
+    }
+
+    screenPulse(intensity = 1) {
+        const container = document.getElementById('game-container');
+        container.classList.add('screen-pulse');
+        container.style.setProperty('--pulse-intensity', intensity);
+        setTimeout(() => container.classList.remove('screen-pulse'), 300);
+    }
+
+    /* ============================================
+       ENHANCED VISUAL EFFECTS
+       ============================================ */
+
+    screenFlash(type = 'success') {
+        const container = document.getElementById('game-container');
+        container.classList.add(`flash-${type}`);
+        setTimeout(() => container.classList.remove(`flash-${type}`), type === 'miss' ? 400 : 300);
+    }
+
+    screenShake() {
+        const container = document.getElementById('game-container');
+        container.classList.add('screen-shake');
+        setTimeout(() => container.classList.remove('screen-shake'), 400);
+    }
+
+    createRipple(x, y) {
+        const ripple = document.createElement('div');
+        ripple.className = 'tap-ripple';
+        ripple.style.left = `${x - 50}px`;
+        ripple.style.top = `${y - 50}px`;
+        ripple.style.width = '100px';
+        ripple.style.height = '100px';
+        this.elements.gameScreen.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 600);
+    }
+
+    triggerSuccessEffects(reactionTime) {
+        const tapRect = this.elements.tapArea.getBoundingClientRect();
+        const x = tapRect.left + tapRect.width / 2;
+        const y = tapRect.top + tapRect.height / 2;
+        this.createRipple(x, y);
+        this.screenFlash('success');
+        this.elements.tapArea.classList.add('success-burst');
+        setTimeout(() => this.elements.tapArea.classList.remove('success-burst'), 400);
+        if (this.particleSystem) {
+            const type = reactionTime < 200 ? 'fast' : 'success';
+            const count = reactionTime < 200 ? 25 : 15;
+            this.particleSystem.emit(x, y, type, count);
+            if (reactionTime < 150) {
+                this.particleSystem.burstRing(x, y, '#00fff7', 20);
+            }
+        }
+        this.elements.tungChar.classList.add('happy');
+        setTimeout(() => this.elements.tungChar.classList.remove('happy'), 500);
+    }
+
+    triggerMissEffects() {
+        const tapRect = this.elements.tapArea.getBoundingClientRect();
+        const x = tapRect.left + tapRect.width / 2;
+        const y = tapRect.top + tapRect.height / 2;
+        this.screenFlash('miss');
+        this.screenShake();
+        if (this.particleSystem) {
+            this.particleSystem.emit(x, y, 'miss', 20);
+        }
+        this.elements.tungChar.classList.add('sad');
+        setTimeout(() => this.elements.tungChar.classList.remove('sad'), 500);
+    }
+
+    triggerLevelUpEffects() {
+        const container = document.getElementById('game-container');
+        container.classList.add('level-up-celebration');
+        setTimeout(() => container.classList.remove('level-up-celebration'), 1000);
+        if (this.particleSystem) {
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            this.particleSystem.emit(centerX, centerY, 'levelUp', 40);
+            this.particleSystem.burstRing(centerX, centerY, '#ffd700', 30);
+        }
+        this.elements.tungChar.classList.add('excited');
+        setTimeout(() => this.elements.tungChar.classList.remove('excited'), 1000);
+    }
+
+    updateComboEffects() {
+        const container = document.getElementById('game-container');
+        container.classList.remove('combo-lightning', 'combo-rainbow');
+        if (this.comboFireElement) {
+            this.comboFireElement.remove();
+            this.comboFireElement = null;
+        }
+        if (this.comboMultiplier >= 10) {
+            container.classList.add('combo-rainbow');
+            this.elements.tungChar.classList.add('excited');
+        } else if (this.comboMultiplier >= 5) {
+            container.classList.add('combo-lightning');
+            if (!this.comboFireElement) {
+                this.comboFireElement = document.createElement('div');
+                this.comboFireElement.className = 'combo-fire';
+                this.elements.gameScreen.appendChild(this.comboFireElement);
+            }
+        } else if (this.comboMultiplier >= 3) {
+            if (!this.comboFireElement) {
+                this.comboFireElement = document.createElement('div');
+                this.comboFireElement.className = 'combo-fire';
+                this.comboFireElement.style.height = '80px';
+                this.comboFireElement.style.opacity = '0.5';
+                this.elements.gameScreen.appendChild(this.comboFireElement);
+            }
+        }
+        if (this.comboMultiplier < 3) {
+            this.elements.tungChar.classList.remove('excited');
+        }
+    }
+
+    updateTierBackground() {
+        const tier = this.getDifficultyTier();
+        const tierClasses = ['tier-gentle', 'tier-morning', 'tier-serious', 'tier-master', 'tier-speed', 'tier-challenge', 'tier-legendary'];
+        tierClasses.forEach(c => this.elements.gameScreen.classList.remove(c));
+        const tierClass = tier.class.replace('difficulty-', '');
+        this.elements.gameScreen.classList.add(tierClass);
+    }
+
+    triggerCheckpointEffects() {
+        const container = document.getElementById('game-container');
+        container.classList.add('checkpoint-celebration');
+        setTimeout(() => container.classList.remove('checkpoint-celebration'), 1500);
+        if (this.particleSystem) {
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 3;
+            this.particleSystem.emit(centerX, centerY, 'success', 30);
+            this.particleSystem.burstRing(centerX, centerY, '#ffd700', 24);
+        }
+    }
+
     /* ============================================
        CHECKPOINT SYSTEM
        ============================================ */
 
     /**
-     * Check and save checkpoint if conditions met
+     * Check and save checkpoint if conditions met - multiple triggers
      */
     checkAndSaveCheckpoint() {
-        // Save checkpoint every 20 successful taps without misses/penalties
-        if (this.successfulTapsCount >= 20 && !this.checkpointReady) {
+        const currentCheckpoint = this.loadCheckpoint();
+        const currentScore = this.score;
+        const currentLevel = this.level;
+
+        // Only save if this is a BETTER checkpoint than existing
+        const isBetter = !currentCheckpoint ||
+            currentScore > currentCheckpoint.score ||
+            currentLevel > currentCheckpoint.level;
+
+        if (!isBetter) return;
+
+        // Trigger 1: Every 5 successful taps
+        if (this.successfulTapsCount >= 5) {
+            this.saveCheckpoint();
+            return;
+        }
+
+        // Trigger 2: Score milestones (500, 1000, 2000, 3000, 5000, then every 2500)
+        const scoreMilestones = [500, 1000, 2000, 3000, 5000];
+        for (const milestone of scoreMilestones) {
+            if (currentScore >= milestone && (!currentCheckpoint || currentCheckpoint.score < milestone)) {
+                this.saveCheckpoint();
+                return;
+            }
+        }
+        if (currentScore >= 5000) {
+            const nextMilestone = Math.floor(currentScore / 2500) * 2500;
+            if (!currentCheckpoint || currentCheckpoint.score < nextMilestone) {
+                this.saveCheckpoint();
+                return;
+            }
+        }
+    }
+
+    /**
+     * Save checkpoint on level up
+     */
+    saveCheckpointOnLevelUp() {
+        const currentCheckpoint = this.loadCheckpoint();
+        if (!currentCheckpoint || this.level > currentCheckpoint.level) {
+            this.saveCheckpoint();
+        }
+    }
+
+    /**
+     * Save checkpoint on tier change
+     */
+    saveCheckpointOnTierChange(oldTier, newTier) {
+        if (oldTier.name !== newTier.name) {
             this.saveCheckpoint();
         }
     }
@@ -1710,6 +2795,7 @@ class Game {
 
         // Show checkpoint saved notification
         this.showCheckpointSaved();
+        this.triggerCheckpointEffects();
 
         // Update checkpoint indicator
         this.checkpointReady = true;
@@ -1788,6 +2874,14 @@ class Game {
             this.comboCount = 0;
             this.comboMultiplier = 1;
             this.successfulTapsCount = 0;
+            this.consecutiveSuccesses = 0;
+
+            // ENHANCED: Reset lives with bonus for higher levels
+            const bonusLives = Math.floor(this.level / 10);
+            this.maxMissLives = Math.min(5 + bonusLives, 8);
+            this.maxPenaltyLives = Math.min(5 + bonusLives, 8);
+            this.missLives = this.maxMissLives;
+            this.penaltyLives = this.maxPenaltyLives;
 
             // Update displays
             this.elements.scoreDisplay.textContent = this.score;
@@ -1796,12 +2890,13 @@ class Game {
             this.elements.missesDisplay.textContent = '0';
             this.elements.penaltiesDisplay.textContent = '0';
             this.elements.fastestFingerDisplay.textContent = `${this.fastestReaction}ms`;
+            this.updateLivesDisplay();
 
             // Update difficulty tier
             this.updateDifficultyTier();
 
-            // Adjust game parameters based on level
-            this.responseWindow = Math.max(3000 - (this.level * 15), 600);
+            // Adjust game parameters based on level (min 400ms for harder late game)
+            this.responseWindow = Math.max(3000 - (this.level * 15), 400);
             this.buttonSize = Math.max(200 - (this.level * 3), 100);
 
             // Hide game over screen, show game
@@ -1919,16 +3014,23 @@ class Game {
         const coinReward = this.level;
         this.coins += coinReward;
         const baseScore = 10 * this.level;
-        const scoredPoints = Math.floor(baseScore * this.comboMultiplier); // Exponential with multiplier
+        const scoredPoints = Math.floor(baseScore * this.comboMultiplier);
         this.score += scoredPoints;
 
         // Update displays
         this.updateDisplay('coins', this.coins);
         this.updateDisplay('score', this.score);
 
-        // Visual feedback
-        this.elements.tapArea.classList.add('glow');
-        setTimeout(() => this.elements.tapArea.classList.remove('glow'), 500);
+        // Floating score popup (addictive feedback)
+        const isFast = reactionTime < 300;
+        this.showFloatingScore(scoredPoints, isFast);
+
+        // Reaction time feedback (PERFECT/GREAT/GOOD) - shows different text based on speed
+        this.showReactionFeedback(reactionTime);
+
+        // Visual feedback (enhanced)
+        this.triggerSuccessEffects(reactionTime);
+        this.updateComboEffects();
 
         // Play success sound with dynamic intensity
         this.playSuccessSound();
@@ -1940,9 +3042,10 @@ class Game {
                              (this.consecutiveSuccesses >= 10 && this.score % 10 === 0);
         
         if (shouldLevelUp) {
+            const oldTier = this.getDifficultyTier();
             this.level++;
 
-            // NEW: Bouncing animation for level display
+            // Bouncing animation for level display
             this.elements.levelDisplay.parentElement.classList.add('highlight');
             this.elements.levelDisplay.parentElement.style.animation = 'levelBounce 0.6s ease-out';
             setTimeout(() => {
@@ -1952,13 +3055,21 @@ class Game {
 
             this.elements.levelDisplay.textContent = this.level;
 
-            // NEW: Update difficulty tier display
+            // Update difficulty tier display
+            const newTier = this.getDifficultyTier();
             this.updateDifficultyTier();
+            this.updateTierBackground();
+            this.triggerLevelUpEffects();
 
-            // VERY gradual response window decrease (even slower!)
-            // Starts at 3000ms, decreases by only 15ms per level
-            // Minimum 600ms at very high levels
-            this.responseWindow = Math.max(this.responseWindow - 15, 600);
+            // ENHANCED: Check for life bonus at milestones (level 10, 20, 30, etc.)
+            this.checkLifeBonus();
+
+            // ENHANCED: Save checkpoint on level up and tier change
+            this.saveCheckpointOnLevelUp();
+            this.saveCheckpointOnTierChange(oldTier, newTier);
+
+            // Response window decrease - minimum now 400ms for harder late game
+            this.responseWindow = Math.max(this.responseWindow - 15, 400);
 
             this.shrinkButton();
             this.updateFadeCycle();
@@ -1968,6 +3079,9 @@ class Game {
                 this.invisibleDuration = Math.min(this.invisibleDuration + 80, 800);
             }
         }
+
+        // ENHANCED: Check for life regeneration on sustained success
+        this.checkLifeRegeneration();
 
         // Make button invisible temporarily (only level 6+)
         if (this.level >= 6) {
@@ -1996,26 +3110,32 @@ class Game {
             this.isDebouncing = false;
         }, this.debounceTime);
 
-        // Increment penalty counter
-        this.penalties++;
+        // ENHANCED: Use penalty lives pool
+        this.penaltyLives--;
+        this.penalties++;  // Legacy counter for display
         this.elements.penaltiesDisplay.textContent = this.penalties;
+        this.updateLivesDisplay();
 
-        // NEW: Reset successful taps and combo
+        // Reset successful taps and combo
         this.successfulTapsCount = 0;
+        this.consecutiveSuccesses = 0;
         this.comboCount = 0;
         this.comboMultiplier = 1;
         this.hideComboDisplay();
 
-        // Visual feedback - shake button
+        // Visual feedback - shake button, screen shake, and miss effects
         this.elements.tapArea.classList.add('shake');
         setTimeout(() => this.elements.tapArea.classList.remove('shake'), 500);
+        this.screenShake();  // Add screen shake on early tap
+        this.triggerMissEffects();
+        this.updateComboEffects();
 
         // Update penalty display styling
         const penaltyItem = this.elements.penaltiesDisplay.parentElement;
         penaltyItem.classList.add('highlight');
 
-        // Add danger styling if at 2+ penalties
-        if (this.penalties >= 2) {
+        // Add danger styling if low on penalty lives
+        if (this.penaltyLives <= 2) {
             penaltyItem.classList.add('danger');
         }
 
@@ -2026,8 +3146,8 @@ class Game {
         // Play penalty sound
         this.playPenaltySound();
 
-        // Game over if 3 penalties reached
-        if (this.penalties >= 3) {
+        // Game over if penalty lives depleted
+        if (this.penaltyLives <= 0) {
             this.gameOver();
         }
     }
@@ -2284,29 +3404,83 @@ class Game {
      */
     missCall() {
         this.isWaiting = false;
-        this.stopTimer();  // Stop the timer display
-        this.misses++;
-        this.elements.missesDisplay.textContent = this.misses;
+        this.stopTimer();
 
-        // NEW: Reset successful taps and combo
+        // ENHANCED: Use miss lives pool
+        this.missLives--;
+        this.misses++;  // Legacy counter for display
+        this.elements.missesDisplay.textContent = this.misses;
+        this.updateLivesDisplay();
+
+        // Reset successful taps and combo
         this.successfulTapsCount = 0;
+        this.consecutiveSuccesses = 0;
         this.comboCount = 0;
         this.comboMultiplier = 1;
         this.hideComboDisplay();
 
-        // Shake character area as feedback
+        // Shake character area and screen as feedback
         this.elements.characterArea.classList.add('shake');
         setTimeout(() => this.elements.characterArea.classList.remove('shake'), 500);
+        this.screenShake();  // Screen shake on miss
+        this.triggerMissEffects();
+        this.updateComboEffects();
 
         // Play miss sound with dynamic intensity
         this.playMissSound();
 
-        // Game over after 3 misses
-        if (this.misses >= 3) {
+        // Game over if miss lives depleted
+        if (this.missLives <= 0) {
             this.gameOver();
         } else {
             this.scheduleNextCall();
         }
+    }
+
+    /**
+     * Handle successful wait (player correctly didn't tap on a wait trick)
+     */
+    successfulWait() {
+        this.isWaiting = false;
+        this.stopTimer();
+
+        // Reset wait flag
+        this.currentCallShouldWait = false;
+        this.currentCallIsDontTap = false;
+
+        // Award points for patience
+        const waitBonus = 50 + (this.level * 5);
+        this.score += waitBonus;
+        this.elements.scoreDisplay.textContent = this.score;
+
+        // Show success feedback
+        this.showFloatingScore(waitBonus, false);
+        this.elements.callIndicator.textContent = 'NICE WAIT!';
+        this.elements.callIndicator.style.color = '#00ff88';
+        this.elements.callIndicator.classList.remove('hidden');
+        this.elements.callIndicator.style.opacity = '1';
+
+        setTimeout(() => {
+            this.elements.callIndicator.style.opacity = '0';
+            this.elements.callIndicator.style.color = '#ffd700';
+        }, 800);
+
+        // Play success sound
+        this.playSuccessSound();
+
+        // Increment consecutive successes
+        this.consecutiveSuccesses++;
+        this.successfulTapsCount++;
+
+        // Check high score
+        if (this.score > this.highScore) {
+            this.highScore = this.score;
+            this.saveHighScore();
+            this.updateHighScoreDisplay();
+        }
+
+        // Schedule next call
+        this.scheduleNextCall();
     }
 
     /* ============================================
@@ -2701,6 +3875,42 @@ class Game {
         }, 1000);
     }
 
+    pauseGame() {
+        if (this.isPaused) return;
+        this.isPaused = true;
+
+        this.clearAllTimeouts();
+        this.stopTimer();
+
+        if (this.elements.pauseScreen) {
+            this.elements.pauseScreen.classList.remove('hidden');
+        }
+    }
+
+    resumeGame() {
+        if (!this.isPaused) return;
+        this.isPaused = false;
+
+        if (this.elements.pauseScreen) {
+            this.elements.pauseScreen.classList.add('hidden');
+        }
+
+        this.scheduleNextCall();
+    }
+
+    quitToMenu() {
+        this.isPaused = false;
+        this.clearAllTimeouts();
+        this.stopTimer();
+
+        if (this.elements.pauseScreen) {
+            this.elements.pauseScreen.classList.add('hidden');
+        }
+
+        this.elements.gameScreen.style.display = 'none';
+        this.elements.startScreen.style.display = 'flex';
+    }
+
     /**
      * Restart the game with fresh state
      * NEW: Reset penalties, fastest finger, and starting difficulty
@@ -2730,9 +3940,15 @@ class Game {
         this.personalBestBeats = 0;
         this.consecutiveSuccesses = 0;
 
-        // NEW: Reset checkpoint tracking
+        // Reset checkpoint tracking
         this.successfulTapsCount = 0;
         this.checkpointReady = false;
+
+        // ENHANCED: Reset lives to full
+        this.missLives = 5;
+        this.penaltyLives = 5;
+        this.maxMissLives = 5;
+        this.maxPenaltyLives = 5;
 
         // NEW: Reset advanced trick flags
         this.currentCallIsDontTap = false;
@@ -2759,8 +3975,9 @@ class Game {
         this.elements.scoreDisplay.textContent = '0';
         this.elements.coinsDisplay.textContent = '0';
         this.elements.missesDisplay.textContent = '0';
-        this.elements.penaltiesDisplay.textContent = '0';  // NEW
+        this.elements.penaltiesDisplay.textContent = '0';
         this.elements.levelDisplay.textContent = '1';
+        this.updateLivesDisplay();
 
         // Remove penalty danger styling
         const penaltyItem = this.elements.penaltiesDisplay.parentElement;
